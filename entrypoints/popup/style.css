@@ -18,8 +18,27 @@ body {
 
 header h1 {
   font-size: 16px;
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   font-weight: 700;
+}
+
+.side-panel-button {
+  display: block;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid rgba(29, 155, 240, 0.5);
+  border-radius: 6px;
+  color: #1d9bf0;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.side-panel-button:hover {
+  background: rgba(29, 155, 240, 0.08);
 }
 
 section {

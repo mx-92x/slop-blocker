@@ -4,39 +4,159 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Twitter Slop Filter</title>
-    <style>
-      :root {
-        font-family: system-ui, sans-serif;
-        font-size: 14px;
-        line-height: 1.5;
-        color: #1a1a1a;
-        background-color: #ffffff;
-      }
-      body {
-        margin: 0;
-        padding: 16px;
-      }
-      h1 {
-        font-size: 16px;
-        margin: 0 0 8px;
-      }
-      p {
-        margin: 0;
-        color: #666;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          color: #e6e6e6;
-          background-color: #1a1a1a;
-        }
-        p {
-          color: #999;
-        }
-      }
-    </style>
   </head>
   <body>
-    <h1>Twitter Slop Filter</h1>
-    <p>Side panel placeholder.</p>
+    <div id="app">
+      <header>
+        <h1>Twitter Slop Filter</h1>
+      </header>
+      <main>
+        <section>
+          <label for="keywords">Keywords (one per line)</label>
+          <textarea
+            id="keywords"
+            rows="5"
+            placeholder="crypto&#10;moon&#10;rugpull"
+            spellcheck="false"
+            autocomplete="off"
+          ></textarea>
+        </section>
+        <section>
+          <label for="allowlist">Allowlist (one handle per line)</label>
+          <textarea
+            id="allowlist"
+            rows="4"
+            placeholder="elonmusk&#10;sama"
+            spellcheck="false"
+            autocomplete="off"
+          ></textarea>
+        </section>
+        <section>
+          <label for="threshold">
+            Hide threshold:
+            <span id="threshold-value">0.50</span>
+          </label>
+          <input
+            type="range"
+            id="threshold"
+            min="0"
+            max="1"
+            step="0.05"
+            value="0.5"
+          />
+          <p class="hint">
+            Tweets with combined rule score ≥ this value are hidden.
+          </p>
+        </section>
+        <section>
+          <label class="checkbox-row">
+            <input type="checkbox" id="hide-first-reply" />
+            <span>Hide first reply in conversations</span>
+          </label>
+          <p class="hint">
+            On status pages, soft-hide the very first reply (the "reply guy" slot).
+          </p>
+        </section>
+
+        <details>
+          <summary>Rule weights (advanced)</summary>
+          <section>
+            <label for="username-pattern-score">
+              Username pattern:
+              <span id="username-pattern-score-value">0.30</span>
+            </label>
+            <input
+              type="range"
+              id="username-pattern-score"
+              min="0"
+              max="1"
+              step="0.05"
+            />
+            <p class="hint">Handles ending in 4+ digits.</p>
+          </section>
+          <section>
+            <label for="default-avatar-score">
+              Default avatar:
+              <span id="default-avatar-score-value">0.30</span>
+            </label>
+            <input
+              type="range"
+              id="default-avatar-score"
+              min="0"
+              max="1"
+              step="0.05"
+            />
+            <p class="hint">Default Twitter profile image.</p>
+          </section>
+          <section>
+            <label for="link-spam-score">
+              Link spam:
+              <span id="link-spam-score-value">0.40</span>
+            </label>
+            <input
+              type="range"
+              id="link-spam-score"
+              min="0"
+              max="1"
+              step="0.05"
+            />
+            <p class="hint">2+ raw URLs in tweet text.</p>
+          </section>
+
+          <h3 class="subheading">Engagement farm</h3>
+          <p class="subhint">Active on conversation pages only.</p>
+          <section>
+            <label for="engagement-farm-score">
+              Score:
+              <span id="engagement-farm-score-value">0.20</span>
+            </label>
+            <input
+              type="range"
+              id="engagement-farm-score"
+              min="0"
+              max="1"
+              step="0.05"
+            />
+            <p class="hint">How heavily this rule contributes when it fires.</p>
+          </section>
+          <section>
+            <label for="engagement-farm-overlap">
+              Overlap threshold:
+              <span id="engagement-farm-overlap-value">50%</span>
+            </label>
+            <input
+              type="range"
+              id="engagement-farm-overlap"
+              min="0"
+              max="1"
+              step="0.05"
+            />
+            <p class="hint">Min % of reply nouns that must match OP nouns.</p>
+          </section>
+          <section>
+            <label for="engagement-farm-min-length">
+              Min reply length:
+              <span id="engagement-farm-min-length-value">30 chars</span>
+            </label>
+            <input
+              type="range"
+              id="engagement-farm-min-length"
+              min="0"
+              max="100"
+              step="5"
+            />
+            <p class="hint">Skip replies shorter than this.</p>
+          </section>
+        </details>
+
+        <section class="feed">
+          <h2 class="feed-title">Recently hidden</h2>
+          <p class="subhint">Live feed for the active X tab. Resets when you switch tabs or reload.</p>
+          <ul id="feed-list" class="feed-list"></ul>
+          <p id="feed-empty" class="hint feed-empty">No hidden tweets yet.</p>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="./main.ts"></script>
   </body>
 </html>

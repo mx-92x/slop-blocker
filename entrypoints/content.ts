@@ -30,6 +30,24 @@ function isStatusPage(): boolean {
 }
 
 const FIRST_REPLY_HIDDEN_REASON = 'first reply hidden by setting';
+const FEED_TEXT_LIMIT = 240;
+
+function broadcastHidden(
+  handle: string,
+  text: string,
+  reasons: string[],
+): void {
+  void browser.runtime
+    .sendMessage({
+      type: 'tweet-hidden',
+      handle,
+      text: text.slice(0, FEED_TEXT_LIMIT),
+      reasons,
+    })
+    .catch(() => {
+      // Sidepanel not open; fine.
+    });
+}
 
 export default defineContentScript({
   matches: ['*://*.x.com/*', '*://*.twitter.com/*'],
@@ -76,6 +94,18 @@ export default defineContentScript({
       if (firstReplyElement && wasHiding !== next.hideFirstReply) {
         if (next.hideFirstReply) {
           hideTweet(firstReplyElement, [FIRST_REPLY_HIDDEN_REASON]);
+          const replyText =
+            firstReplyElement
+              .querySelector(selectors.tweetText)
+              ?.textContent?.trim() ?? '';
+          const replyHref =
+            firstReplyElement
+              .querySelector(selectors.userLink)
+              ?.getAttribute('href') ?? '';
+          const replyHandle = replyHref.startsWith('/')
+            ? replyHref.slice(1)
+            : '';
+          broadcastHidden(replyHandle, replyText, [FIRST_REPLY_HIDDEN_REASON]);
         } else {
           unhideTweet(firstReplyElement);
         }
@@ -117,6 +147,12 @@ export default defineContentScript({
         firstReplyElement = tweet;
         if (settings.hideFirstReply) {
           hideTweet(tweet, [FIRST_REPLY_HIDDEN_REASON]);
+          const firstHref =
+            tweet.querySelector(selectors.userLink)?.getAttribute('href') ?? '';
+          const firstHandle = firstHref.startsWith('/')
+            ? firstHref.slice(1)
+            : '';
+          broadcastHidden(firstHandle, text, [FIRST_REPLY_HIDDEN_REASON]);
           return;
         }
       }
@@ -142,6 +178,7 @@ export default defineContentScript({
       const score = result.total.toFixed(2);
       if (result.total >= settings.threshold) {
         hideTweet(tweet, result.reasons);
+        broadcastHidden(handle, text, result.reasons);
         console.log(
           `[Twitter Slop Filter] hidden @${handle} (${score}): ${result.reasons.join(', ')}`,
         );
