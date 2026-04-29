@@ -20,12 +20,12 @@ function normalizeHandle(handle: string): string {
   return handle.toLowerCase().replace(/^@/, '');
 }
 
-function buildScorer(keywords: string[]): Scorer {
+function buildScorer(settings: Settings): Scorer {
   return new Scorer([
-    new KeywordRule(keywords),
-    new UsernamePatternRule(),
-    new DefaultAvatarRule(),
-    new LinkSpamRule(),
+    new KeywordRule(settings.keywords),
+    new UsernamePatternRule(settings.usernamePatternScore),
+    new DefaultAvatarRule(settings.defaultAvatarScore),
+    new LinkSpamRule(settings.linkSpamScore),
   ]);
 }
 
@@ -39,13 +39,13 @@ export default defineContentScript({
     console.log('[Twitter Slop Filter] content script loaded');
 
     let settings: Settings = await loadSettings();
-    let scorer = buildScorer(settings.keywords);
+    let scorer = buildScorer(settings);
     let allowlist = buildAllowlist(settings.allowlist);
     let healthChecked = false;
 
     watchSettings((next) => {
       settings = next;
-      scorer = buildScorer(next.keywords);
+      scorer = buildScorer(next);
       allowlist = buildAllowlist(next.allowlist);
     });
 

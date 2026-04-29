@@ -2,15 +2,28 @@ export interface Settings {
   keywords: string[];
   allowlist: string[];
   threshold: number;
+  usernamePatternScore: number;
+  defaultAvatarScore: number;
+  linkSpamScore: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   keywords: [],
   allowlist: [],
   threshold: 0.5,
+  usernamePatternScore: 0.3,
+  defaultAvatarScore: 0.3,
+  linkSpamScore: 0.4,
 };
 
-const KEYS = ['keywords', 'allowlist', 'threshold'] as const;
+const KEYS = [
+  'keywords',
+  'allowlist',
+  'threshold',
+  'usernamePatternScore',
+  'defaultAvatarScore',
+  'linkSpamScore',
+] as const;
 
 export async function loadSettings(): Promise<Settings> {
   const stored = await browser.storage.local.get([...KEYS]);
@@ -25,6 +38,18 @@ export async function loadSettings(): Promise<Settings> {
       typeof stored.threshold === 'number'
         ? stored.threshold
         : DEFAULT_SETTINGS.threshold,
+    usernamePatternScore:
+      typeof stored.usernamePatternScore === 'number'
+        ? stored.usernamePatternScore
+        : DEFAULT_SETTINGS.usernamePatternScore,
+    defaultAvatarScore:
+      typeof stored.defaultAvatarScore === 'number'
+        ? stored.defaultAvatarScore
+        : DEFAULT_SETTINGS.defaultAvatarScore,
+    linkSpamScore:
+      typeof stored.linkSpamScore === 'number'
+        ? stored.linkSpamScore
+        : DEFAULT_SETTINGS.linkSpamScore,
   };
 }
 
