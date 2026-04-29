@@ -1,0 +1,32 @@
+# Personal working files — keep local, never publish.
+# Public-facing docs (README, contributor guide, etc.) will come as separate files.
+CLAUDE.md
+project_details.md
+PLAN.md
+
+# Claude Code project-level state (in case it gets created later)
+.claude/settings.local.json
+.claude/plans/
+
+# Notes folder (recon notes, scratch work)
+notes/
+
+# Node / build artifacts (extension build outputs)
+node_modules/
+.output/
+.wxt/
+dist/
+*.zip
+
+# Environment / secrets
+.env
+.env.local
+*.local
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
