@@ -38,6 +38,7 @@ export default defineContentScript({
     let allowlist = buildAllowlist(settings.allowlist);
     let healthChecked = false;
     let opCaptured = false;
+    let lastStatusPath: string | null = null;
 
     const engagementFarmRule = new EngagementFarmRule(
       settings.engagementFarmScore,
@@ -83,7 +84,14 @@ export default defineContentScript({
       const text =
         tweet.querySelector(selectors.tweetText)?.textContent?.trim() ?? '';
 
-      if (!opCaptured && isStatusPage() && text) {
+      const path = isStatusPage() ? location.pathname : null;
+      if (path !== lastStatusPath) {
+        lastStatusPath = path;
+        opCaptured = false;
+        engagementFarmRule.setOp('');
+      }
+
+      if (!opCaptured && path !== null && text) {
         engagementFarmRule.setOp(text);
         opCaptured = true;
         return;
