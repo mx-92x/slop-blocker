@@ -6,7 +6,50 @@
     <title>Twitter Slop Filter</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <header>
+        <h1>Twitter Slop Filter</h1>
+      </header>
+      <main>
+        <section>
+          <label for="keywords">Keywords (one per line)</label>
+          <textarea
+            id="keywords"
+            rows="5"
+            placeholder="crypto&#10;moon&#10;rugpull"
+            spellcheck="false"
+            autocomplete="off"
+          ></textarea>
+        </section>
+        <section>
+          <label for="allowlist">Allowlist (one handle per line)</label>
+          <textarea
+            id="allowlist"
+            rows="4"
+            placeholder="elonmusk&#10;sama"
+            spellcheck="false"
+            autocomplete="off"
+          ></textarea>
+        </section>
+        <section>
+          <label for="threshold">
+            Hide threshold:
+            <span id="threshold-value">0.50</span>
+          </label>
+          <input
+            type="range"
+            id="threshold"
+            min="0"
+            max="1"
+            step="0.05"
+            value="0.5"
+          />
+          <p class="hint">
+            Tweets with combined rule score ≥ this value are hidden.
+          </p>
+        </section>
+      </main>
+    </div>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

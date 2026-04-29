@@ -6,11 +6,27 @@ import { UsernamePatternRule } from '@/components/scorer/UsernamePatternRule';
 import { DefaultAvatarRule } from '@/components/scorer/DefaultAvatarRule';
 import { LinkSpamRule } from '@/components/scorer/LinkSpamRule';
 import { hideTweet } from '@/components/replyHider';
-
-const HIDE_THRESHOLD = 0.5;
+import {
+  loadSettings,
+  watchSettings,
+  type Settings,
+} from '@/components/settings';
 
 function normalizeHandle(handle: string): string {
   return handle.toLowerCase().replace(/^@/, '');
+}
+
+function buildScorer(keywords: string[]): Scorer {
+  return new Scorer([
+    new KeywordRule(keywords),
+    new UsernamePatternRule(),
+    new DefaultAvatarRule(),
+    new LinkSpamRule(),
+  ]);
+}
+
+function buildAllowlist(handles: string[]): Set<string> {
+  return new Set(handles.map(normalizeHandle));
 }
 
 export default defineContentScript({
@@ -18,21 +34,15 @@ export default defineContentScript({
   async main() {
     console.log('[Twitter Slop Filter] content script loaded');
 
-    const stored = await browser.storage.local.get(['keywords', 'allowlist']);
-    const keywords: string[] = Array.isArray(stored.keywords)
-      ? (stored.keywords as string[])
-      : [];
-    const allowlist = new Set(
-      (Array.isArray(stored.allowlist) ? (stored.allowlist as string[]) : [])
-        .map(normalizeHandle),
-    );
+    let settings: Settings = await loadSettings();
+    let scorer = buildScorer(settings.keywords);
+    let allowlist = buildAllowlist(settings.allowlist);
 
-    const scorer = new Scorer([
-      new KeywordRule(keywords),
-      new UsernamePatternRule(),
-      new DefaultAvatarRule(),
-      new LinkSpamRule(),
-    ]);
+    watchSettings((next) => {
+      settings = next;
+      scorer = buildScorer(next.keywords);
+      allowlist = buildAllowlist(next.allowlist);
+    });
 
     observeTweets(selectors.tweet, (tweet) => {
       const href =
@@ -56,7 +66,7 @@ export default defineContentScript({
       if (result.reasons.length === 0) return;
 
       const score = result.total.toFixed(2);
-      if (result.total >= HIDE_THRESHOLD) {
+      if (result.total >= settings.threshold) {
         hideTweet(tweet, result.reasons);
         console.log(
           `[Twitter Slop Filter] hidden @${handle} (${score}): ${result.reasons.join(', ')}`,
