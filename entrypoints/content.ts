@@ -1,6 +1,6 @@
 export default defineContentScript({
-  matches: ['*://*.google.com/*'],
+  matches: ['*://*.x.com/*', '*://*.twitter.com/*'],
   main() {
-    console.log('Hello content.');
+    console.log('[Twitter Slop Filter] content script loaded');
   },
 });
