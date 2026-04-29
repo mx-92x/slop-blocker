@@ -9,15 +9,23 @@ import { hideTweet } from '@/components/replyHider';
 
 const HIDE_THRESHOLD = 0.5;
 
+function normalizeHandle(handle: string): string {
+  return handle.toLowerCase().replace(/^@/, '');
+}
+
 export default defineContentScript({
   matches: ['*://*.x.com/*', '*://*.twitter.com/*'],
   async main() {
     console.log('[Twitter Slop Filter] content script loaded');
 
-    const stored = await browser.storage.local.get('keywords');
+    const stored = await browser.storage.local.get(['keywords', 'allowlist']);
     const keywords: string[] = Array.isArray(stored.keywords)
       ? (stored.keywords as string[])
       : [];
+    const allowlist = new Set(
+      (Array.isArray(stored.allowlist) ? (stored.allowlist as string[]) : [])
+        .map(normalizeHandle),
+    );
 
     const scorer = new Scorer([
       new KeywordRule(keywords),
@@ -27,11 +35,14 @@ export default defineContentScript({
     ]);
 
     observeTweets(selectors.tweet, (tweet) => {
-      const text =
-        tweet.querySelector(selectors.tweetText)?.textContent?.trim() ?? '';
       const href =
         tweet.querySelector(selectors.userLink)?.getAttribute('href') ?? '';
       const handle = href.startsWith('/') ? href.slice(1) : '';
+
+      if (allowlist.has(normalizeHandle(handle))) return;
+
+      const text =
+        tweet.querySelector(selectors.tweetText)?.textContent?.trim() ?? '';
       const avatarSrc =
         tweet.querySelector(selectors.userAvatar)?.getAttribute('src') ?? '';
 
