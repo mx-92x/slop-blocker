@@ -6,7 +6,7 @@ import { UsernamePatternRule } from '@/components/scorer/UsernamePatternRule';
 import { DefaultAvatarRule } from '@/components/scorer/DefaultAvatarRule';
 import { LinkSpamRule } from '@/components/scorer/LinkSpamRule';
 import { EngagementFarmRule } from '@/components/scorer/EngagementFarmRule';
-import { hideTweet } from '@/components/replyHider';
+import { hideTweet, unhideTweet } from '@/components/replyHider';
 import {
   findBrokenInnerSelectors,
   showHealthBanner,
@@ -29,6 +29,8 @@ function isStatusPage(): boolean {
   return location.pathname.includes('/status/');
 }
 
+const FIRST_REPLY_HIDDEN_REASON = 'first reply hidden by setting';
+
 export default defineContentScript({
   matches: ['*://*.x.com/*', '*://*.twitter.com/*'],
   async main() {
@@ -38,6 +40,8 @@ export default defineContentScript({
     let allowlist = buildAllowlist(settings.allowlist);
     let healthChecked = false;
     let opCaptured = false;
+    let firstReplyHandled = false;
+    let firstReplyElement: HTMLElement | null = null;
     let lastStatusPath: string | null = null;
 
     const engagementFarmRule = new EngagementFarmRule(
@@ -64,9 +68,18 @@ export default defineContentScript({
     let scorer = buildScorer(settings);
 
     watchSettings((next) => {
+      const wasHiding = settings.hideFirstReply;
       settings = next;
       scorer = buildScorer(next);
       allowlist = buildAllowlist(next.allowlist);
+
+      if (firstReplyElement && wasHiding !== next.hideFirstReply) {
+        if (next.hideFirstReply) {
+          hideTweet(firstReplyElement, [FIRST_REPLY_HIDDEN_REASON]);
+        } else {
+          unhideTweet(firstReplyElement);
+        }
+      }
     });
 
     observeTweets(selectors.tweet, (tweet) => {
@@ -88,6 +101,8 @@ export default defineContentScript({
       if (path !== lastStatusPath) {
         lastStatusPath = path;
         opCaptured = false;
+        firstReplyHandled = false;
+        firstReplyElement = null;
         engagementFarmRule.setOp('');
       }
 
@@ -95,6 +110,15 @@ export default defineContentScript({
         engagementFarmRule.setOp(text);
         opCaptured = true;
         return;
+      }
+
+      if (opCaptured && !firstReplyHandled && path !== null) {
+        firstReplyHandled = true;
+        firstReplyElement = tweet;
+        if (settings.hideFirstReply) {
+          hideTweet(tweet, [FIRST_REPLY_HIDDEN_REASON]);
+          return;
+        }
       }
 
       const href =

@@ -7,6 +7,10 @@ const allowlistEl = document.getElementById('allowlist') as HTMLTextAreaElement;
 const thresholdEl = document.getElementById('threshold') as HTMLInputElement;
 const thresholdValueEl = document.getElementById('threshold-value')!;
 
+const hideFirstReplyEl = document.getElementById(
+  'hide-first-reply',
+) as HTMLInputElement;
+
 const usernameScoreEl = document.getElementById(
   'username-pattern-score',
 ) as HTMLInputElement;
@@ -85,12 +89,16 @@ async function init(): Promise<void> {
 
   keywordsEl.value = joinLines(settings.keywords);
   allowlistEl.value = joinLines(settings.allowlist);
+  hideFirstReplyEl.checked = settings.hideFirstReply;
 
   keywordsEl.addEventListener('input', () => {
     void saveSettings({ keywords: parseLines(keywordsEl.value) });
   });
   allowlistEl.addEventListener('input', () => {
     void saveSettings({ allowlist: parseLines(allowlistEl.value) });
+  });
+  hideFirstReplyEl.addEventListener('change', () => {
+    void saveSettings({ hideFirstReply: hideFirstReplyEl.checked });
   });
 
   bindSlider(thresholdEl, thresholdValueEl, settings.threshold, fmtScore, (v) =>

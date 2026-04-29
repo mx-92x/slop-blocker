@@ -1,17 +1,26 @@
 const HIDDEN_FLAG = 'tsfHidden';
+const PLACEHOLDER_CLASS = 'tsf-placeholder';
 
 export function hideTweet(tweet: HTMLElement, reasons: string[]): void {
   if (tweet.dataset[HIDDEN_FLAG] === 'true') return;
   tweet.dataset[HIDDEN_FLAG] = 'true';
 
-  const placeholder = createPlaceholder(reasons, () => {
-    placeholder.remove();
-    tweet.style.removeProperty('display');
-    delete tweet.dataset[HIDDEN_FLAG];
-  });
+  const placeholder = createPlaceholder(reasons, () => unhideTweet(tweet));
+  placeholder.classList.add(PLACEHOLDER_CLASS);
 
   tweet.parentElement?.insertBefore(placeholder, tweet);
   tweet.style.setProperty('display', 'none');
+}
+
+export function unhideTweet(tweet: HTMLElement): void {
+  if (tweet.dataset[HIDDEN_FLAG] !== 'true') return;
+  delete tweet.dataset[HIDDEN_FLAG];
+  tweet.style.removeProperty('display');
+
+  const sibling = tweet.previousElementSibling;
+  if (sibling?.classList.contains(PLACEHOLDER_CLASS)) {
+    sibling.remove();
+  }
 }
 
 function createPlaceholder(

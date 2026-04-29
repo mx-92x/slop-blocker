@@ -2,6 +2,7 @@ export interface Settings {
   keywords: string[];
   allowlist: string[];
   threshold: number;
+  hideFirstReply: boolean;
   usernamePatternScore: number;
   defaultAvatarScore: number;
   linkSpamScore: number;
@@ -14,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keywords: [],
   allowlist: [],
   threshold: 0.5,
+  hideFirstReply: false,
   usernamePatternScore: 0.3,
   defaultAvatarScore: 0.3,
   linkSpamScore: 0.4,
@@ -26,6 +28,7 @@ const KEYS = [
   'keywords',
   'allowlist',
   'threshold',
+  'hideFirstReply',
   'usernamePatternScore',
   'defaultAvatarScore',
   'linkSpamScore',
@@ -47,6 +50,10 @@ export async function loadSettings(): Promise<Settings> {
       typeof stored.threshold === 'number'
         ? stored.threshold
         : DEFAULT_SETTINGS.threshold,
+    hideFirstReply:
+      typeof stored.hideFirstReply === 'boolean'
+        ? stored.hideFirstReply
+        : DEFAULT_SETTINGS.hideFirstReply,
     usernamePatternScore:
       typeof stored.usernamePatternScore === 'number'
         ? stored.usernamePatternScore
