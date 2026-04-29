@@ -1,3 +1,9 @@
+import { loadSettings, saveSettings } from '@/components/settings';
+
 export default defineBackground(() => {
-  console.log('Hello background!', { id: browser.runtime.id });
+  browser.commands.onCommand.addListener(async (command) => {
+    if (command !== 'toggle-filter') return;
+    const settings = await loadSettings();
+    await saveSettings({ enabled: !settings.enabled });
+  });
 });

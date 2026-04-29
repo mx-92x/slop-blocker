@@ -1,12 +1,20 @@
 export type Theme = 'auto' | 'light' | 'dark';
 
 export interface Settings {
+  enabled: boolean;
   keywords: string[];
   allowlist: string[];
+  blockedUsers: string[];
+  autoAddToBlockedList: boolean;
   threshold: number;
   hideFirstReply: boolean;
   hideQuoteTweetReplies: boolean;
   theme: Theme;
+  keywordEnabled: boolean;
+  usernamePatternEnabled: boolean;
+  defaultAvatarEnabled: boolean;
+  linkSpamEnabled: boolean;
+  engagementFarmEnabled: boolean;
   usernamePatternScore: number;
   defaultAvatarScore: number;
   linkSpamScore: number;
@@ -16,12 +24,20 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  enabled: true,
   keywords: [],
   allowlist: [],
+  blockedUsers: [],
+  autoAddToBlockedList: false,
   threshold: 0.5,
   hideFirstReply: false,
   hideQuoteTweetReplies: false,
   theme: 'auto',
+  keywordEnabled: true,
+  usernamePatternEnabled: true,
+  defaultAvatarEnabled: true,
+  linkSpamEnabled: true,
+  engagementFarmEnabled: true,
   usernamePatternScore: 0.3,
   defaultAvatarScore: 0.3,
   linkSpamScore: 0.4,
@@ -31,12 +47,20 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 const KEYS = [
+  'enabled',
   'keywords',
   'allowlist',
+  'blockedUsers',
+  'autoAddToBlockedList',
   'threshold',
   'hideFirstReply',
   'hideQuoteTweetReplies',
   'theme',
+  'keywordEnabled',
+  'usernamePatternEnabled',
+  'defaultAvatarEnabled',
+  'linkSpamEnabled',
+  'engagementFarmEnabled',
   'usernamePatternScore',
   'defaultAvatarScore',
   'linkSpamScore',
@@ -47,54 +71,55 @@ const KEYS = [
 
 const THEMES: Theme[] = ['auto', 'light', 'dark'];
 
+function bool<K extends keyof Settings>(
+  stored: Record<string, unknown>,
+  key: K & string,
+): Settings[K] {
+  return (
+    typeof stored[key] === 'boolean' ? stored[key] : DEFAULT_SETTINGS[key]
+  ) as Settings[K];
+}
+
+function num<K extends keyof Settings>(
+  stored: Record<string, unknown>,
+  key: K & string,
+): Settings[K] {
+  return (
+    typeof stored[key] === 'number' ? stored[key] : DEFAULT_SETTINGS[key]
+  ) as Settings[K];
+}
+
 export async function loadSettings(): Promise<Settings> {
   const stored = await browser.storage.local.get([...KEYS]);
   return {
+    enabled: bool(stored, 'enabled'),
     keywords: Array.isArray(stored.keywords)
       ? (stored.keywords as string[])
       : DEFAULT_SETTINGS.keywords,
     allowlist: Array.isArray(stored.allowlist)
       ? (stored.allowlist as string[])
       : DEFAULT_SETTINGS.allowlist,
-    threshold:
-      typeof stored.threshold === 'number'
-        ? stored.threshold
-        : DEFAULT_SETTINGS.threshold,
-    hideFirstReply:
-      typeof stored.hideFirstReply === 'boolean'
-        ? stored.hideFirstReply
-        : DEFAULT_SETTINGS.hideFirstReply,
-    hideQuoteTweetReplies:
-      typeof stored.hideQuoteTweetReplies === 'boolean'
-        ? stored.hideQuoteTweetReplies
-        : DEFAULT_SETTINGS.hideQuoteTweetReplies,
+    blockedUsers: Array.isArray(stored.blockedUsers)
+      ? (stored.blockedUsers as string[])
+      : DEFAULT_SETTINGS.blockedUsers,
+    autoAddToBlockedList: bool(stored, 'autoAddToBlockedList'),
+    threshold: num(stored, 'threshold'),
+    hideFirstReply: bool(stored, 'hideFirstReply'),
+    hideQuoteTweetReplies: bool(stored, 'hideQuoteTweetReplies'),
     theme: THEMES.includes(stored.theme as Theme)
       ? (stored.theme as Theme)
       : DEFAULT_SETTINGS.theme,
-    usernamePatternScore:
-      typeof stored.usernamePatternScore === 'number'
-        ? stored.usernamePatternScore
-        : DEFAULT_SETTINGS.usernamePatternScore,
-    defaultAvatarScore:
-      typeof stored.defaultAvatarScore === 'number'
-        ? stored.defaultAvatarScore
-        : DEFAULT_SETTINGS.defaultAvatarScore,
-    linkSpamScore:
-      typeof stored.linkSpamScore === 'number'
-        ? stored.linkSpamScore
-        : DEFAULT_SETTINGS.linkSpamScore,
-    engagementFarmScore:
-      typeof stored.engagementFarmScore === 'number'
-        ? stored.engagementFarmScore
-        : DEFAULT_SETTINGS.engagementFarmScore,
-    engagementFarmOverlap:
-      typeof stored.engagementFarmOverlap === 'number'
-        ? stored.engagementFarmOverlap
-        : DEFAULT_SETTINGS.engagementFarmOverlap,
-    engagementFarmMinLength:
-      typeof stored.engagementFarmMinLength === 'number'
-        ? stored.engagementFarmMinLength
-        : DEFAULT_SETTINGS.engagementFarmMinLength,
+    keywordEnabled: bool(stored, 'keywordEnabled'),
+    usernamePatternEnabled: bool(stored, 'usernamePatternEnabled'),
+    defaultAvatarEnabled: bool(stored, 'defaultAvatarEnabled'),
+    linkSpamEnabled: bool(stored, 'linkSpamEnabled'),
+    engagementFarmEnabled: bool(stored, 'engagementFarmEnabled'),
+    usernamePatternScore: num(stored, 'usernamePatternScore'),
+    defaultAvatarScore: num(stored, 'defaultAvatarScore'),
+    linkSpamScore: num(stored, 'linkSpamScore'),
+    engagementFarmScore: num(stored, 'engagementFarmScore'),
+    engagementFarmOverlap: num(stored, 'engagementFarmOverlap'),
+    engagementFarmMinLength: num(stored, 'engagementFarmMinLength'),
   };
 }
 

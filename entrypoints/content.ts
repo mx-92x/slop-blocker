@@ -1,22 +1,25 @@
 import selectors from '@/components/selectors.json';
 import { observeTweets } from '@/components/replyObserver';
 import { Scorer } from '@/components/scorer/Scorer';
+import { type Rule } from '@/components/scorer/Rule';
 import { KeywordRule } from '@/components/scorer/KeywordRule';
 import { UsernamePatternRule } from '@/components/scorer/UsernamePatternRule';
 import { DefaultAvatarRule } from '@/components/scorer/DefaultAvatarRule';
 import { LinkSpamRule } from '@/components/scorer/LinkSpamRule';
 import { EngagementFarmRule } from '@/components/scorer/EngagementFarmRule';
-import { hideTweet, unhideTweet } from '@/components/replyHider';
+import { hideTweet, unhideTweet, unhideAll } from '@/components/replyHider';
 import {
   findBrokenInnerSelectors,
   showHealthBanner,
 } from '@/components/selectorHealth';
 import {
   loadSettings,
+  saveSettings,
   watchSettings,
   type Settings,
 } from '@/components/settings';
 import type { HideInfo } from '@/components/hideInfo';
+import { showToast } from '@/components/toast';
 
 function normalizeHandle(handle: string): string {
   return handle.toLowerCase().replace(/^@/, '');
@@ -66,6 +69,7 @@ export default defineContentScript({
 
     let settings: Settings = await loadSettings();
     let allowlist = buildAllowlist(settings.allowlist);
+    let blocklist = buildAllowlist(settings.blockedUsers);
     let healthChecked = false;
     let opCaptured = false;
     let firstReplyHandled = false;
@@ -84,22 +88,35 @@ export default defineContentScript({
         s.engagementFarmOverlap,
         s.engagementFarmMinLength,
       );
-      return new Scorer([
-        new KeywordRule(s.keywords),
-        new UsernamePatternRule(s.usernamePatternScore),
-        new DefaultAvatarRule(s.defaultAvatarScore),
-        new LinkSpamRule(s.linkSpamScore),
-        engagementFarmRule,
-      ]);
+      const rules: Rule[] = [];
+      if (s.keywordEnabled) rules.push(new KeywordRule(s.keywords));
+      if (s.usernamePatternEnabled)
+        rules.push(new UsernamePatternRule(s.usernamePatternScore));
+      if (s.defaultAvatarEnabled)
+        rules.push(new DefaultAvatarRule(s.defaultAvatarScore));
+      if (s.linkSpamEnabled) rules.push(new LinkSpamRule(s.linkSpamScore));
+      if (s.engagementFarmEnabled) rules.push(engagementFarmRule);
+      return new Scorer(rules);
     }
 
     let scorer = buildScorer(settings);
 
     watchSettings((next) => {
+      const wasEnabled = settings.enabled;
       const wasHiding = settings.hideFirstReply;
       settings = next;
       scorer = buildScorer(next);
       allowlist = buildAllowlist(next.allowlist);
+      blocklist = buildAllowlist(next.blockedUsers);
+
+      if (wasEnabled !== next.enabled) {
+        if (next.enabled) {
+          showToast('Filter resumed');
+        } else {
+          unhideAll();
+          showToast('Filter paused');
+        }
+      }
 
       if (firstReplyElement && wasHiding !== next.hideFirstReply) {
         if (next.hideFirstReply) {
@@ -134,6 +151,8 @@ export default defineContentScript({
         }
       }
 
+      if (!settings.enabled) return;
+
       const text =
         tweet.querySelector(selectors.tweetText)?.textContent?.trim() ?? '';
 
@@ -167,11 +186,27 @@ export default defineContentScript({
         }
       }
 
+      if (path === null) return;
+
       const href =
         tweet.querySelector(selectors.userLink)?.getAttribute('href') ?? '';
       const handle = href.startsWith('/') ? href.slice(1) : '';
 
-      if (allowlist.has(normalizeHandle(handle))) return;
+      const normalizedHandle = normalizeHandle(handle);
+      if (allowlist.has(normalizedHandle)) return;
+
+      if (blocklist.has(normalizedHandle)) {
+        const info: HideInfo = {
+          summary: 'on your blocklist',
+          total: null,
+          threshold: null,
+          hits: [],
+        };
+        hideTweet(tweet, info);
+        broadcastHidden(handle, text, info);
+        console.log(`[Twitter Slop Filter] hidden @${handle}: blocklist`);
+        return;
+      }
 
       if (
         settings.hideQuoteTweetReplies &&
@@ -220,6 +255,14 @@ export default defineContentScript({
         console.log(
           `[Twitter Slop Filter] hidden @${handle} (${score}): ${reasonText}`,
         );
+        if (
+          settings.autoAddToBlockedList &&
+          handle &&
+          !blocklist.has(normalizedHandle)
+        ) {
+          const next = [...settings.blockedUsers, handle];
+          void saveSettings({ blockedUsers: next });
+        }
       } else {
         console.log(
           `[Twitter Slop Filter] flagged @${handle} (${score}): ${reasonText}`,

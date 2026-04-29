@@ -14,37 +14,78 @@
         </button>
       </header>
       <main>
-        <section>
-          <label>Theme</label>
-          <div class="theme-toggle">
-            <input type="radio" name="theme" id="theme-auto" value="auto" />
-            <label for="theme-auto">Auto</label>
-            <input type="radio" name="theme" id="theme-light" value="light" />
-            <label for="theme-light">Light</label>
-            <input type="radio" name="theme" id="theme-dark" value="dark" />
-            <label for="theme-dark">Dark</label>
-          </div>
+        <section class="master-toggle-section">
+          <label class="checkbox-row master-toggle">
+            <input type="checkbox" id="filter-enabled" />
+            <span>Filter active</span>
+          </label>
+          <p class="hint">
+            Toggle with <kbd>Ctrl/Cmd+Shift+X</kbd> on any X tab.
+          </p>
         </section>
-        <section>
-          <label for="keywords">Keywords (one per line)</label>
-          <textarea
-            id="keywords"
-            rows="5"
-            placeholder="crypto&#10;moon&#10;rugpull"
-            spellcheck="false"
-            autocomplete="off"
-          ></textarea>
-        </section>
-        <section>
-          <label for="allowlist">Allowlist (one handle per line)</label>
-          <textarea
-            id="allowlist"
-            rows="4"
-            placeholder="elonmusk&#10;sama"
-            spellcheck="false"
-            autocomplete="off"
-          ></textarea>
-        </section>
+        <details class="lists-details">
+          <summary>
+            Lists
+            <span class="summary-counts" id="lists-summary-counts">— empty</span>
+          </summary>
+          <section>
+            <label for="keywords">Keywords (one per line)</label>
+            <textarea
+              id="keywords"
+              rows="5"
+              placeholder="crypto&#10;moon&#10;rugpull"
+              spellcheck="false"
+              autocomplete="off"
+            ></textarea>
+          </section>
+          <section>
+            <label for="allowlist">Allowlist (one handle per line)</label>
+            <textarea
+              id="allowlist"
+              rows="4"
+              placeholder="elonmusk&#10;sama"
+              spellcheck="false"
+              autocomplete="off"
+            ></textarea>
+          </section>
+          <section class="blocklist-section">
+            <label>
+              Blocklist
+              <span class="value-pill" id="blocklist-count">0</span>
+            </label>
+            <p class="hint">Hidden on sight, before scoring runs.</p>
+            <label class="checkbox-row" style="margin-top: 10px;">
+              <input type="checkbox" id="blocklist-auto-add" />
+              <span>Auto-add filtered handles</span>
+            </label>
+            <p class="hint">
+              When a tweet is hidden by scoring, add the author's handle here automatically.
+            </p>
+            <div class="managed-list">
+              <input
+                type="search"
+                id="blocklist-search"
+                placeholder="Search blocklist…"
+                class="search-input"
+                autocomplete="off"
+              />
+              <ul id="blocklist-list" class="managed-list-items"></ul>
+              <p id="blocklist-empty" class="managed-list-empty hint">No blocked users yet.</p>
+              <div class="managed-list-add">
+                <input
+                  type="text"
+                  id="blocklist-add-input"
+                  placeholder="username"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button type="button" id="blocklist-add-btn" class="add-btn">
+                  Add
+                </button>
+              </div>
+            </div>
+          </section>
+        </details>
         <section>
           <label for="threshold">
             Hide threshold:
@@ -84,9 +125,18 @@
         <details>
           <summary>Rule weights (advanced)</summary>
           <section>
-            <label for="username-pattern-score">
-              Username pattern:
-              <span id="username-pattern-score-value">0.30</span>
+            <label class="checkbox-row rule-toggle-row">
+              <input type="checkbox" id="keyword-enabled" />
+              <span>Keyword</span>
+              <span class="value-pill">1.00</span>
+            </label>
+            <p class="hint">User-defined keywords (textarea above). Score locked at 1.00 when matched.</p>
+          </section>
+          <section>
+            <label class="checkbox-row rule-toggle-row">
+              <input type="checkbox" id="username-pattern-enabled" />
+              <span>Username pattern</span>
+              <span class="value-pill" id="username-pattern-score-value">0.30</span>
             </label>
             <input
               type="range"
@@ -98,9 +148,10 @@
             <p class="hint">Handles ending in 4+ digits.</p>
           </section>
           <section>
-            <label for="default-avatar-score">
-              Default avatar:
-              <span id="default-avatar-score-value">0.30</span>
+            <label class="checkbox-row rule-toggle-row">
+              <input type="checkbox" id="default-avatar-enabled" />
+              <span>Default avatar</span>
+              <span class="value-pill" id="default-avatar-score-value">0.30</span>
             </label>
             <input
               type="range"
@@ -112,9 +163,10 @@
             <p class="hint">Default Twitter profile image.</p>
           </section>
           <section>
-            <label for="link-spam-score">
-              Link spam:
-              <span id="link-spam-score-value">0.40</span>
+            <label class="checkbox-row rule-toggle-row">
+              <input type="checkbox" id="link-spam-enabled" />
+              <span>Link spam</span>
+              <span class="value-pill" id="link-spam-score-value">0.40</span>
             </label>
             <input
               type="range"
@@ -126,13 +178,13 @@
             <p class="hint">2+ raw URLs in tweet text.</p>
           </section>
 
-          <h3 class="subheading">Engagement farm</h3>
-          <p class="subhint">Active on conversation pages only.</p>
           <section>
-            <label for="engagement-farm-score">
-              Score:
-              <span id="engagement-farm-score-value">0.20</span>
+            <label class="checkbox-row rule-toggle-row">
+              <input type="checkbox" id="engagement-farm-enabled" />
+              <span>Engagement farm</span>
+              <span class="value-pill" id="engagement-farm-score-value">0.20</span>
             </label>
+            <p class="subhint">Active on conversation pages only.</p>
             <input
               type="range"
               id="engagement-farm-score"
@@ -171,6 +223,18 @@
             <p class="hint">Skip replies shorter than this.</p>
           </section>
         </details>
+
+        <section>
+          <label>Theme</label>
+          <div class="theme-toggle">
+            <input type="radio" name="theme" id="theme-auto" value="auto" />
+            <label for="theme-auto">Auto</label>
+            <input type="radio" name="theme" id="theme-light" value="light" />
+            <label for="theme-light">Light</label>
+            <input type="radio" name="theme" id="theme-dark" value="dark" />
+            <label for="theme-dark">Dark</label>
+          </div>
+        </section>
       </main>
     </div>
     <script type="module" src="./main.ts"></script>

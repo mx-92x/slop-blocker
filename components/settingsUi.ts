@@ -1,6 +1,8 @@
 import {
   loadSettings,
   saveSettings,
+  watchSettings,
+  type Settings,
   type Theme,
 } from '@/components/settings';
 
@@ -39,6 +41,136 @@ function bindSlider(
   });
 }
 
+function bindCheckbox<K extends keyof Settings>(
+  input: HTMLInputElement,
+  initial: boolean,
+  key: K,
+): void {
+  input.checked = initial;
+  input.addEventListener('change', () => {
+    void saveSettings({ [key]: input.checked } as Partial<Settings>);
+  });
+}
+
+function normalizeHandle(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/^@/, '')
+    .replace(/^https?:\/\/(?:www\.)?(?:x|twitter)\.com\//, '')
+    .split(/[\/?#]/)[0];
+}
+
+const RENDER_LIMIT = 200;
+
+function bindBlocklist(
+  root: ParentNode,
+  initial: string[],
+  onChange: (count: number) => void,
+): { update: (next: string[]) => void } {
+  const $ = <T extends HTMLElement>(id: string): T =>
+    root.querySelector<T>(`#${id}`)!;
+
+  const searchEl = $<HTMLInputElement>('blocklist-search');
+  const listEl = $<HTMLUListElement>('blocklist-list');
+  const emptyEl = $<HTMLParagraphElement>('blocklist-empty');
+  const addInputEl = $<HTMLInputElement>('blocklist-add-input');
+  const addBtnEl = $<HTMLButtonElement>('blocklist-add-btn');
+  const countEl = $('blocklist-count');
+
+  let current = [...initial];
+
+  function render(): void {
+    const query = searchEl.value.trim().toLowerCase();
+    const filtered = query
+      ? current.filter((h) => h.toLowerCase().includes(query))
+      : current;
+
+    countEl.textContent = String(current.length);
+    emptyEl.style.display =
+      current.length === 0 || filtered.length === 0 ? 'block' : 'none';
+    if (current.length === 0) {
+      emptyEl.textContent = 'No blocked users yet.';
+    } else if (filtered.length === 0) {
+      emptyEl.textContent = `No matches for "${query}".`;
+    }
+
+    const fragment = document.createDocumentFragment();
+    const visible = filtered.slice(0, RENDER_LIMIT);
+    for (const handle of visible) {
+      const li = document.createElement('li');
+      li.className = 'managed-list-item';
+      li.dataset.handle = handle;
+
+      const span = document.createElement('span');
+      span.className = 'managed-list-handle';
+      span.textContent = `@${handle}`;
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'managed-list-remove';
+      removeBtn.setAttribute('aria-label', `Remove @${handle}`);
+      removeBtn.textContent = '×';
+
+      li.append(span, removeBtn);
+      fragment.appendChild(li);
+    }
+
+    if (filtered.length > RENDER_LIMIT) {
+      const more = document.createElement('li');
+      more.className = 'managed-list-truncated';
+      more.textContent = `Showing ${RENDER_LIMIT} of ${filtered.length} matches — refine search.`;
+      fragment.appendChild(more);
+    }
+
+    listEl.replaceChildren(fragment);
+    onChange(current.length);
+  }
+
+  searchEl.addEventListener('input', render);
+
+  listEl.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
+    if (!target.classList.contains('managed-list-remove')) return;
+    const li = target.closest('li.managed-list-item') as HTMLLIElement | null;
+    const handle = li?.dataset.handle;
+    if (!handle) return;
+    current = current.filter((h) => h !== handle);
+    void saveSettings({ blockedUsers: current });
+    render();
+  });
+
+  function add(): void {
+    const value = normalizeHandle(addInputEl.value);
+    if (!value) return;
+    if (current.some((h) => h.toLowerCase() === value)) {
+      addInputEl.value = '';
+      return;
+    }
+    current = [value, ...current];
+    void saveSettings({ blockedUsers: current });
+    addInputEl.value = '';
+    render();
+  }
+
+  addBtnEl.addEventListener('click', add);
+  addInputEl.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      add();
+    }
+  });
+
+  render();
+
+  return {
+    update(next: string[]): void {
+      current = [...next];
+      render();
+    },
+  };
+}
+
 const fmtScore = (v: number): string => v.toFixed(2);
 const fmtPercent = (v: number): string => `${Math.round(v * 100)}%`;
 const fmtChars = (v: number): string => `${v} chars`;
@@ -47,13 +179,21 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   const $ = <T extends HTMLElement>(id: string): T =>
     root.querySelector<T>(`#${id}`)!;
 
+  const filterEnabledEl = $<HTMLInputElement>('filter-enabled');
   const keywordsEl = $<HTMLTextAreaElement>('keywords');
   const allowlistEl = $<HTMLTextAreaElement>('allowlist');
+  const blocklistAutoAddEl = $<HTMLInputElement>('blocklist-auto-add');
   const hideFirstReplyEl = $<HTMLInputElement>('hide-first-reply');
   const hideQuoteTweetEl = $<HTMLInputElement>('hide-quote-tweet-replies');
   const themeRadios = root.querySelectorAll<HTMLInputElement>(
     'input[name="theme"]',
   );
+
+  const keywordEnabledEl = $<HTMLInputElement>('keyword-enabled');
+  const usernameEnabledEl = $<HTMLInputElement>('username-pattern-enabled');
+  const avatarEnabledEl = $<HTMLInputElement>('default-avatar-enabled');
+  const linkSpamEnabledEl = $<HTMLInputElement>('link-spam-enabled');
+  const farmEnabledEl = $<HTMLInputElement>('engagement-farm-enabled');
 
   const thresholdEl = $<HTMLInputElement>('threshold');
   const thresholdValueEl = $('threshold-value');
@@ -83,23 +223,71 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
     });
   }
 
+  bindCheckbox(filterEnabledEl, settings.enabled, 'enabled');
+  bindCheckbox(
+    blocklistAutoAddEl,
+    settings.autoAddToBlockedList,
+    'autoAddToBlockedList',
+  );
+  bindCheckbox(hideFirstReplyEl, settings.hideFirstReply, 'hideFirstReply');
+  bindCheckbox(
+    hideQuoteTweetEl,
+    settings.hideQuoteTweetReplies,
+    'hideQuoteTweetReplies',
+  );
+
+  const listsCountsEl = $('lists-summary-counts');
+  let blocklistCount = settings.blockedUsers.length;
+
+  function updateListsSummary(): void {
+    const kw = parseLines(keywordsEl.value).length;
+    const al = parseLines(allowlistEl.value).length;
+    const bl = blocklistCount;
+
+    const parts: string[] = [];
+    if (kw > 0) parts.push(`${kw} keyword${kw === 1 ? '' : 's'}`);
+    if (al > 0) parts.push(`${al} allowed`);
+    if (bl > 0) parts.push(`${bl} blocked`);
+
+    listsCountsEl.textContent =
+      parts.length === 0 ? '— empty' : `· ${parts.join(' · ')}`;
+  }
+
+  const blocklist = bindBlocklist(root, settings.blockedUsers, (count) => {
+    blocklistCount = count;
+    updateListsSummary();
+  });
+  bindCheckbox(keywordEnabledEl, settings.keywordEnabled, 'keywordEnabled');
+  bindCheckbox(
+    usernameEnabledEl,
+    settings.usernamePatternEnabled,
+    'usernamePatternEnabled',
+  );
+  bindCheckbox(
+    avatarEnabledEl,
+    settings.defaultAvatarEnabled,
+    'defaultAvatarEnabled',
+  );
+  bindCheckbox(linkSpamEnabledEl, settings.linkSpamEnabled, 'linkSpamEnabled');
+  bindCheckbox(
+    farmEnabledEl,
+    settings.engagementFarmEnabled,
+    'engagementFarmEnabled',
+  );
+
   keywordsEl.value = joinLines(settings.keywords);
   allowlistEl.value = joinLines(settings.allowlist);
-  hideFirstReplyEl.checked = settings.hideFirstReply;
-  hideQuoteTweetEl.checked = settings.hideQuoteTweetReplies;
 
   keywordsEl.addEventListener('input', () => {
     void saveSettings({ keywords: parseLines(keywordsEl.value) });
+    updateListsSummary();
   });
   allowlistEl.addEventListener('input', () => {
     void saveSettings({ allowlist: parseLines(allowlistEl.value) });
+    updateListsSummary();
   });
-  hideFirstReplyEl.addEventListener('change', () => {
-    void saveSettings({ hideFirstReply: hideFirstReplyEl.checked });
-  });
-  hideQuoteTweetEl.addEventListener('change', () => {
-    void saveSettings({ hideQuoteTweetReplies: hideQuoteTweetEl.checked });
-  });
+
+  updateListsSummary();
 
   bindSlider(thresholdEl, thresholdValueEl, settings.threshold, fmtScore, (v) =>
     saveSettings({ threshold: v }),
@@ -146,4 +334,11 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
     fmtChars,
     (v) => saveSettings({ engagementFarmMinLength: v }),
   );
+
+  watchSettings((next) => {
+    if (next.enabled !== filterEnabledEl.checked) {
+      filterEnabledEl.checked = next.enabled;
+    }
+    blocklist.update(next.blockedUsers);
+  });
 }

@@ -4,6 +4,8 @@ const HIDDEN_FLAG = 'tsfHidden';
 const PLACEHOLDER_CLASS = 'tsf-placeholder';
 const STYLE_ID = 'tsf-placeholder-styles';
 
+const tracked = new Set<HTMLElement>();
+
 const PLACEHOLDER_FONT =
   "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
@@ -136,6 +138,7 @@ export function hideTweet(tweet: HTMLElement, info: HideInfo): void {
   const placeholder = createPlaceholder(info, () => unhideTweet(tweet));
   tweet.parentElement?.insertBefore(placeholder, tweet);
   tweet.style.setProperty('display', 'none');
+  tracked.add(tweet);
 }
 
 export function unhideTweet(tweet: HTMLElement): void {
@@ -146,6 +149,13 @@ export function unhideTweet(tweet: HTMLElement): void {
   const sibling = tweet.previousElementSibling;
   if (sibling?.classList.contains(PLACEHOLDER_CLASS)) {
     sibling.remove();
+  }
+  tracked.delete(tweet);
+}
+
+export function unhideAll(): void {
+  for (const tweet of [...tracked]) {
+    unhideTweet(tweet);
   }
 }
 
