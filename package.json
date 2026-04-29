@@ -2,7 +2,7 @@
   "name": "twitter-slop-extension",
   "description": "Local-first browser extension that filters bots, AI-generated replies, and keyword-matched content on Twitter/X.",
   "private": true,
-  "version": "0.0.3",
+  "version": "0.0.4",
   "license": "MIT",
   "type": "module",
   "scripts": {
