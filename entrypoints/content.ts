@@ -7,6 +7,10 @@ import { DefaultAvatarRule } from '@/components/scorer/DefaultAvatarRule';
 import { LinkSpamRule } from '@/components/scorer/LinkSpamRule';
 import { hideTweet } from '@/components/replyHider';
 import {
+  findBrokenInnerSelectors,
+  showHealthBanner,
+} from '@/components/selectorHealth';
+import {
   loadSettings,
   watchSettings,
   type Settings,
@@ -37,6 +41,7 @@ export default defineContentScript({
     let settings: Settings = await loadSettings();
     let scorer = buildScorer(settings.keywords);
     let allowlist = buildAllowlist(settings.allowlist);
+    let healthChecked = false;
 
     watchSettings((next) => {
       settings = next;
@@ -45,6 +50,17 @@ export default defineContentScript({
     });
 
     observeTweets(selectors.tweet, (tweet) => {
+      if (!healthChecked) {
+        healthChecked = true;
+        const broken = findBrokenInnerSelectors(tweet, selectors);
+        if (broken.length > 0) {
+          console.warn(
+            `[Twitter Slop Filter] selector health check failed: ${broken.join(', ')}`,
+          );
+          showHealthBanner(broken);
+        }
+      }
+
       const href =
         tweet.querySelector(selectors.userLink)?.getAttribute('href') ?? '';
       const handle = href.startsWith('/') ? href.slice(1) : '';
