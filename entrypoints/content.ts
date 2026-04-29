@@ -173,6 +173,24 @@ export default defineContentScript({
 
       if (allowlist.has(normalizeHandle(handle))) return;
 
+      if (
+        settings.hideQuoteTweetReplies &&
+        tweet.querySelectorAll(selectors.userName).length > 1
+      ) {
+        const info: HideInfo = {
+          summary: 'reply contains a quote-tweet',
+          total: null,
+          threshold: null,
+          hits: [],
+        };
+        hideTweet(tweet, info);
+        broadcastHidden(handle, text, info);
+        console.log(
+          `[Twitter Slop Filter] hidden @${handle}: quote-tweet reply`,
+        );
+        return;
+      }
+
       const avatarSrc =
         tweet.querySelector(selectors.userAvatar)?.getAttribute('src') ?? '';
 

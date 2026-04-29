@@ -2,5 +2,6 @@
   "tweet": "article[data-testid=\"tweet\"]",
   "tweetText": "[data-testid=\"tweetText\"]",
   "userLink": "[data-testid=\"User-Name\"] a[role=\"link\"]",
+  "userName": "[data-testid=\"User-Name\"]",
   "userAvatar": "[data-testid=\"Tweet-User-Avatar\"] img"
 }

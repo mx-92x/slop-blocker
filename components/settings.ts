@@ -1,8 +1,12 @@
+export type Theme = 'auto' | 'light' | 'dark';
+
 export interface Settings {
   keywords: string[];
   allowlist: string[];
   threshold: number;
   hideFirstReply: boolean;
+  hideQuoteTweetReplies: boolean;
+  theme: Theme;
   usernamePatternScore: number;
   defaultAvatarScore: number;
   linkSpamScore: number;
@@ -16,6 +20,8 @@ export const DEFAULT_SETTINGS: Settings = {
   allowlist: [],
   threshold: 0.5,
   hideFirstReply: false,
+  hideQuoteTweetReplies: false,
+  theme: 'auto',
   usernamePatternScore: 0.3,
   defaultAvatarScore: 0.3,
   linkSpamScore: 0.4,
@@ -29,6 +35,8 @@ const KEYS = [
   'allowlist',
   'threshold',
   'hideFirstReply',
+  'hideQuoteTweetReplies',
+  'theme',
   'usernamePatternScore',
   'defaultAvatarScore',
   'linkSpamScore',
@@ -36,6 +44,8 @@ const KEYS = [
   'engagementFarmOverlap',
   'engagementFarmMinLength',
 ] as const;
+
+const THEMES: Theme[] = ['auto', 'light', 'dark'];
 
 export async function loadSettings(): Promise<Settings> {
   const stored = await browser.storage.local.get([...KEYS]);
@@ -54,6 +64,13 @@ export async function loadSettings(): Promise<Settings> {
       typeof stored.hideFirstReply === 'boolean'
         ? stored.hideFirstReply
         : DEFAULT_SETTINGS.hideFirstReply,
+    hideQuoteTweetReplies:
+      typeof stored.hideQuoteTweetReplies === 'boolean'
+        ? stored.hideQuoteTweetReplies
+        : DEFAULT_SETTINGS.hideQuoteTweetReplies,
+    theme: THEMES.includes(stored.theme as Theme)
+      ? (stored.theme as Theme)
+      : DEFAULT_SETTINGS.theme,
     usernamePatternScore:
       typeof stored.usernamePatternScore === 'number'
         ? stored.usernamePatternScore

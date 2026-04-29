@@ -1,4 +1,16 @@
-import { loadSettings, saveSettings } from '@/components/settings';
+import {
+  loadSettings,
+  saveSettings,
+  type Theme,
+} from '@/components/settings';
+
+function applyTheme(theme: Theme): void {
+  if (theme === 'auto') {
+    delete document.documentElement.dataset.theme;
+  } else {
+    document.documentElement.dataset.theme = theme;
+  }
+}
 
 function parseLines(text: string): string[] {
   return text
@@ -38,6 +50,10 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   const keywordsEl = $<HTMLTextAreaElement>('keywords');
   const allowlistEl = $<HTMLTextAreaElement>('allowlist');
   const hideFirstReplyEl = $<HTMLInputElement>('hide-first-reply');
+  const hideQuoteTweetEl = $<HTMLInputElement>('hide-quote-tweet-replies');
+  const themeRadios = root.querySelectorAll<HTMLInputElement>(
+    'input[name="theme"]',
+  );
 
   const thresholdEl = $<HTMLInputElement>('threshold');
   const thresholdValueEl = $('threshold-value');
@@ -56,9 +72,21 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
 
   const settings = await loadSettings();
 
+  applyTheme(settings.theme);
+  for (const radio of themeRadios) {
+    radio.checked = radio.value === settings.theme;
+    radio.addEventListener('change', () => {
+      if (!radio.checked) return;
+      const value = radio.value as Theme;
+      applyTheme(value);
+      void saveSettings({ theme: value });
+    });
+  }
+
   keywordsEl.value = joinLines(settings.keywords);
   allowlistEl.value = joinLines(settings.allowlist);
   hideFirstReplyEl.checked = settings.hideFirstReply;
+  hideQuoteTweetEl.checked = settings.hideQuoteTweetReplies;
 
   keywordsEl.addEventListener('input', () => {
     void saveSettings({ keywords: parseLines(keywordsEl.value) });
@@ -68,6 +96,9 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   });
   hideFirstReplyEl.addEventListener('change', () => {
     void saveSettings({ hideFirstReply: hideFirstReplyEl.checked });
+  });
+  hideQuoteTweetEl.addEventListener('change', () => {
+    void saveSettings({ hideQuoteTweetReplies: hideQuoteTweetEl.checked });
   });
 
   bindSlider(thresholdEl, thresholdValueEl, settings.threshold, fmtScore, (v) =>

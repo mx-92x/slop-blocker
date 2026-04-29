@@ -15,6 +15,17 @@
       </header>
       <main>
         <section>
+          <label>Theme</label>
+          <div class="theme-toggle">
+            <input type="radio" name="theme" id="theme-auto" value="auto" />
+            <label for="theme-auto">Auto</label>
+            <input type="radio" name="theme" id="theme-light" value="light" />
+            <label for="theme-light">Light</label>
+            <input type="radio" name="theme" id="theme-dark" value="dark" />
+            <label for="theme-dark">Dark</label>
+          </div>
+        </section>
+        <section>
           <label for="keywords">Keywords (one per line)</label>
           <textarea
             id="keywords"
@@ -58,6 +69,15 @@
           </label>
           <p class="hint">
             On status pages, soft-hide the very first reply (the "reply guy" slot).
+          </p>
+        </section>
+        <section>
+          <label class="checkbox-row">
+            <input type="checkbox" id="hide-quote-tweet-replies" />
+            <span>Hide replies that contain a quote-tweet</span>
+          </label>
+          <p class="hint">
+            Replies whose only content is an embedded quoted tweet — usually engagement piggybacking.
           </p>
         </section>
 

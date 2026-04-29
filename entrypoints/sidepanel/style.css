@@ -1,22 +1,23 @@
 .feed {
   margin-top: 18px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  padding-top: 18px;
+  border-top: 1px solid var(--tsf-border);
 }
 
 .feed-title {
-  font-size: 14px;
-  font-weight: 700;
-  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 0;
 }
 
 .feed-list {
   list-style: none;
   padding: 0;
-  margin: 8px 0 0;
+  margin: 12px 0 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .feed-list:empty + .feed-empty {
@@ -28,24 +29,31 @@
 }
 
 .feed-empty {
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .feed-item {
-  padding: 8px 10px;
-  border: 1px solid rgba(128, 128, 128, 0.25);
-  border-radius: 8px;
-  font-size: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--tsf-border);
+  border-radius: 14px;
+  font-size: 13px;
+  background: var(--tsf-surface);
+  transition: background-color 0.15s ease;
+}
+
+.feed-item:hover {
+  background: var(--tsf-bg-hover);
 }
 
 .feed-item-handle {
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--tsf-text);
 }
 
 .feed-item-text {
   margin: 4px 0 0;
-  color: #555;
+  color: var(--tsf-text-secondary);
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -54,21 +62,22 @@
 }
 
 .feed-item-summary {
-  margin: 4px 0 0;
-  font-size: 11px;
-  color: #777;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--tsf-text-secondary);
 }
 
 .tsf-breakdown {
-  margin-top: 4px;
-  font-size: 11px;
+  margin-top: 6px;
+  font-size: 12px;
 }
 
 .tsf-breakdown-summary {
   cursor: pointer;
   user-select: none;
-  color: #1d9bf0;
+  color: var(--tsf-accent);
   list-style: none;
+  font-weight: 700;
   padding: 2px 0;
 }
 
@@ -88,8 +97,8 @@
 }
 
 .tsf-breakdown-header {
-  margin: 4px 0;
-  color: #888;
+  margin: 6px 0 4px;
+  color: var(--tsf-text-secondary);
 }
 
 .tsf-breakdown-list {
@@ -98,33 +107,18 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .tsf-breakdown-item {
   display: flex;
   gap: 8px;
   justify-content: space-between;
+  padding: 2px 0;
 }
 
 .tsf-breakdown-score {
   font-variant-numeric: tabular-nums;
-  color: #888;
-}
-
-@media (prefers-color-scheme: dark) {
-  .feed-item-summary,
-  .tsf-breakdown-header,
-  .tsf-breakdown-score {
-    color: #8899a6;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .feed-item-text {
-    color: #aaa;
-  }
-  .feed-item {
-    border-color: rgba(255, 255, 255, 0.15);
-  }
+  color: var(--tsf-text-secondary);
+  font-weight: 700;
 }

@@ -28,14 +28,14 @@ export function showHealthBanner(brokenSelectors: string[]): void {
     'left: 0',
     'right: 0',
     'z-index: 99999',
-    'padding: 10px 16px',
-    'background: rgb(255, 200, 0)',
+    'padding: 12px 18px',
+    'background: rgb(255, 212, 0)',
     'color: rgb(15, 20, 25)',
-    'font: 13px system-ui, sans-serif',
+    "font: 700 13px / 1.4 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, sans-serif",
     'display: flex',
     'align-items: center',
-    'gap: 12px',
-    'box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15)',
+    'gap: 14px',
+    'box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12)',
   ].join(';');
 
   const message = document.createElement('span');
@@ -52,12 +52,21 @@ export function showHealthBanner(brokenSelectors: string[]): void {
   dismiss.style.cssText = [
     'background: transparent',
     'border: none',
-    'font-size: 20px',
+    'font-size: 22px',
+    'font-weight: 400',
     'line-height: 1',
     'cursor: pointer',
     'color: inherit',
-    'padding: 0 8px',
+    'padding: 4px 10px',
+    'border-radius: 9999px',
+    'transition: background-color 0.15s ease',
   ].join(';');
+  dismiss.addEventListener('mouseenter', () => {
+    dismiss.style.background = 'rgba(15, 20, 25, 0.08)';
+  });
+  dismiss.addEventListener('mouseleave', () => {
+    dismiss.style.background = 'transparent';
+  });
   dismiss.addEventListener('click', () => banner.remove());
 
   banner.append(message, dismiss);
