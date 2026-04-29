@@ -1,6 +1,7 @@
 import '../popup/style.css';
 import './style.css';
 import { bindSettingsControls } from '@/components/settingsUi';
+import { renderBreakdown, type HideInfo } from '@/components/hideInfo';
 
 const FEED_CAP = 50;
 
@@ -8,18 +9,18 @@ interface HiddenMessage {
   type: 'tweet-hidden';
   handle: string;
   text: string;
-  reasons: string[];
+  info: HideInfo;
 }
 
 function isHiddenMessage(value: unknown): value is HiddenMessage {
   if (typeof value !== 'object' || value === null) return false;
   const m = value as Record<string, unknown>;
-  return (
-    m.type === 'tweet-hidden' &&
-    typeof m.handle === 'string' &&
-    typeof m.text === 'string' &&
-    Array.isArray(m.reasons)
-  );
+  if (m.type !== 'tweet-hidden') return false;
+  if (typeof m.handle !== 'string') return false;
+  if (typeof m.text !== 'string') return false;
+  if (typeof m.info !== 'object' || m.info === null) return false;
+  const info = m.info as Record<string, unknown>;
+  return typeof info.summary === 'string' && Array.isArray(info.hits);
 }
 
 function renderItem(message: HiddenMessage): HTMLLIElement {
@@ -38,11 +39,14 @@ function renderItem(message: HiddenMessage): HTMLLIElement {
     li.appendChild(text);
   }
 
-  if (message.reasons.length > 0) {
-    const reasons = document.createElement('div');
-    reasons.className = 'feed-item-reasons';
-    reasons.textContent = message.reasons.join(', ');
-    li.appendChild(reasons);
+  const summary = document.createElement('div');
+  summary.className = 'feed-item-summary';
+  summary.textContent = message.info.summary;
+  li.appendChild(summary);
+
+  const breakdown = renderBreakdown(message.info);
+  if (breakdown) {
+    li.appendChild(breakdown);
   }
 
   return li;

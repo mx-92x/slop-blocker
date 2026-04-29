@@ -53,19 +53,76 @@
   overflow: hidden;
 }
 
-.feed-item-reasons {
-  margin: 6px 0 0;
+.feed-item-summary {
+  margin: 4px 0 0;
   font-size: 11px;
+  color: #777;
+}
+
+.tsf-breakdown {
+  margin-top: 4px;
+  font-size: 11px;
+}
+
+.tsf-breakdown-summary {
+  cursor: pointer;
+  user-select: none;
+  color: #1d9bf0;
+  list-style: none;
+  padding: 2px 0;
+}
+
+.tsf-breakdown-summary::-webkit-details-marker {
+  display: none;
+}
+
+.tsf-breakdown-summary::before {
+  content: '▸';
+  display: inline-block;
+  margin-right: 4px;
+  transition: transform 0.15s ease;
+}
+
+.tsf-breakdown[open] .tsf-breakdown-summary::before {
+  transform: rotate(90deg);
+}
+
+.tsf-breakdown-header {
+  margin: 4px 0;
   color: #888;
-  font-style: italic;
+}
+
+.tsf-breakdown-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tsf-breakdown-item {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.tsf-breakdown-score {
+  font-variant-numeric: tabular-nums;
+  color: #888;
+}
+
+@media (prefers-color-scheme: dark) {
+  .feed-item-summary,
+  .tsf-breakdown-header,
+  .tsf-breakdown-score {
+    color: #8899a6;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
   .feed-item-text {
     color: #aaa;
-  }
-  .feed-item-reasons {
-    color: #777;
   }
   .feed-item {
     border-color: rgba(255, 255, 255, 0.15);

@@ -16,6 +16,7 @@ import {
   watchSettings,
   type Settings,
 } from '@/components/settings';
+import type { HideInfo } from '@/components/hideInfo';
 
 function normalizeHandle(handle: string): string {
   return handle.toLowerCase().replace(/^@/, '');
@@ -32,17 +33,26 @@ function isStatusPage(): boolean {
 const FIRST_REPLY_HIDDEN_REASON = 'first reply hidden by setting';
 const FEED_TEXT_LIMIT = 240;
 
+function firstReplyHideInfo(): HideInfo {
+  return {
+    summary: FIRST_REPLY_HIDDEN_REASON,
+    total: null,
+    threshold: null,
+    hits: [],
+  };
+}
+
 function broadcastHidden(
   handle: string,
   text: string,
-  reasons: string[],
+  info: HideInfo,
 ): void {
   void browser.runtime
     .sendMessage({
       type: 'tweet-hidden',
       handle,
       text: text.slice(0, FEED_TEXT_LIMIT),
-      reasons,
+      info,
     })
     .catch(() => {
       // Sidepanel not open; fine.
@@ -93,7 +103,7 @@ export default defineContentScript({
 
       if (firstReplyElement && wasHiding !== next.hideFirstReply) {
         if (next.hideFirstReply) {
-          hideTweet(firstReplyElement, [FIRST_REPLY_HIDDEN_REASON]);
+          hideTweet(firstReplyElement, firstReplyHideInfo());
           const replyText =
             firstReplyElement
               .querySelector(selectors.tweetText)
@@ -105,7 +115,7 @@ export default defineContentScript({
           const replyHandle = replyHref.startsWith('/')
             ? replyHref.slice(1)
             : '';
-          broadcastHidden(replyHandle, replyText, [FIRST_REPLY_HIDDEN_REASON]);
+          broadcastHidden(replyHandle, replyText, firstReplyHideInfo());
         } else {
           unhideTweet(firstReplyElement);
         }
@@ -146,13 +156,13 @@ export default defineContentScript({
         firstReplyHandled = true;
         firstReplyElement = tweet;
         if (settings.hideFirstReply) {
-          hideTweet(tweet, [FIRST_REPLY_HIDDEN_REASON]);
+          hideTweet(tweet, firstReplyHideInfo());
           const firstHref =
             tweet.querySelector(selectors.userLink)?.getAttribute('href') ?? '';
           const firstHandle = firstHref.startsWith('/')
             ? firstHref.slice(1)
             : '';
-          broadcastHidden(firstHandle, text, [FIRST_REPLY_HIDDEN_REASON]);
+          broadcastHidden(firstHandle, text, firstReplyHideInfo());
           return;
         }
       }
@@ -173,18 +183,28 @@ export default defineContentScript({
         avatarSrc,
       });
 
-      if (result.reasons.length === 0) return;
+      if (result.hits.length === 0) return;
 
       const score = result.total.toFixed(2);
+      const reasonText = result.hits
+        .map((h) => `${h.name}: ${h.reason}`)
+        .join(', ');
+
       if (result.total >= settings.threshold) {
-        hideTweet(tweet, result.reasons);
-        broadcastHidden(handle, text, result.reasons);
+        const info: HideInfo = {
+          summary: `score ${score} ≥ threshold ${settings.threshold.toFixed(2)}`,
+          total: result.total,
+          threshold: settings.threshold,
+          hits: result.hits,
+        };
+        hideTweet(tweet, info);
+        broadcastHidden(handle, text, info);
         console.log(
-          `[Twitter Slop Filter] hidden @${handle} (${score}): ${result.reasons.join(', ')}`,
+          `[Twitter Slop Filter] hidden @${handle} (${score}): ${reasonText}`,
         );
       } else {
         console.log(
-          `[Twitter Slop Filter] flagged @${handle} (${score}): ${result.reasons.join(', ')}`,
+          `[Twitter Slop Filter] flagged @${handle} (${score}): ${reasonText}`,
         );
       }
     });
