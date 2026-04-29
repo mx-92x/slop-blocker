@@ -261,6 +261,53 @@ input[type='checkbox'] {
   margin-top: 8px;
 }
 
+.llm-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--tsf-border);
+  font-size: 12px;
+}
+
+.llm-status-label {
+  color: var(--tsf-text-secondary);
+  font-weight: 600;
+}
+
+.llm-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-weight: 700;
+  font-size: 11px;
+  background: var(--tsf-bg);
+  border: 1px solid var(--tsf-border);
+  color: var(--tsf-text-secondary);
+}
+
+.llm-status-pill[data-status='available'] {
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #16a34a;
+}
+
+.llm-status-pill[data-status='downloading'],
+.llm-status-pill[data-status='downloadable'] {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #d97706;
+}
+
+.llm-status-pill[data-status='unavailable'],
+.llm-status-pill[data-status='unsupported'] {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.4);
+  color: var(--tsf-text-secondary);
+}
+
 kbd {
   display: inline-block;
   padding: 1px 6px;

@@ -20,6 +20,10 @@ import {
 } from '@/components/settings';
 import type { HideInfo } from '@/components/hideInfo';
 import { showToast } from '@/components/toast';
+import {
+  checkLlmAvailability,
+  persistLlmAvailability,
+} from '@/components/llm';
 
 function normalizeHandle(handle: string): string {
   return handle.toLowerCase().replace(/^@/, '');
@@ -66,6 +70,11 @@ export default defineContentScript({
   matches: ['*://*.x.com/*', '*://*.twitter.com/*'],
   async main() {
     console.log('[Twitter Slop Filter] content script loaded');
+
+    void checkLlmAvailability().then((status) => {
+      console.log(`[Twitter Slop Filter] LLM availability: ${status}`);
+      void persistLlmAvailability(status);
+    });
 
     let settings: Settings = await loadSettings();
     let allowlist = buildAllowlist(settings.allowlist);

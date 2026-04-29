@@ -13,6 +13,11 @@ import {
   SCOPE_LABEL,
   type ExportScope,
 } from '@/components/portConfig';
+import {
+  loadCachedLlmAvailability,
+  watchLlmAvailability,
+  type LlmAvailability,
+} from '@/components/llm';
 
 function applyTheme(theme: Theme): void {
   if (theme === 'auto') {
@@ -351,6 +356,30 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   });
 
   bindBackup(root);
+  void bindLlmStatus(root);
+}
+
+const LLM_STATUS_TEXT: Record<LlmAvailability, string> = {
+  unknown: 'open an X tab to check',
+  unsupported: 'not supported in this browser',
+  unavailable: 'unavailable on this device',
+  downloadable: 'model needs download',
+  downloading: 'model downloading…',
+  available: 'ready',
+};
+
+async function bindLlmStatus(root: ParentNode): Promise<void> {
+  const pill = root.querySelector<HTMLElement>('#llm-status-pill');
+  if (!pill) return;
+
+  function render(status: LlmAvailability): void {
+    if (!pill) return;
+    pill.dataset.status = status;
+    pill.textContent = LLM_STATUS_TEXT[status];
+  }
+
+  render(await loadCachedLlmAvailability());
+  watchLlmAvailability(render);
 }
 
 function describeCurrentForScope(
