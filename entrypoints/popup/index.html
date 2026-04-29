@@ -93,6 +93,51 @@
             />
             <p class="hint">2+ raw URLs in tweet text.</p>
           </section>
+
+          <h3 class="subheading">Engagement farm</h3>
+          <p class="subhint">Active on conversation pages only.</p>
+          <section>
+            <label for="engagement-farm-score">
+              Score:
+              <span id="engagement-farm-score-value">0.20</span>
+            </label>
+            <input
+              type="range"
+              id="engagement-farm-score"
+              min="0"
+              max="1"
+              step="0.05"
+            />
+            <p class="hint">How heavily this rule contributes when it fires.</p>
+          </section>
+          <section>
+            <label for="engagement-farm-overlap">
+              Overlap threshold:
+              <span id="engagement-farm-overlap-value">50%</span>
+            </label>
+            <input
+              type="range"
+              id="engagement-farm-overlap"
+              min="0"
+              max="1"
+              step="0.05"
+            />
+            <p class="hint">Min % of reply nouns that must match OP nouns.</p>
+          </section>
+          <section>
+            <label for="engagement-farm-min-length">
+              Min reply length:
+              <span id="engagement-farm-min-length-value">30 chars</span>
+            </label>
+            <input
+              type="range"
+              id="engagement-farm-min-length"
+              min="0"
+              max="100"
+              step="5"
+            />
+            <p class="hint">Skip replies shorter than this.</p>
+          </section>
         </details>
       </main>
     </div>

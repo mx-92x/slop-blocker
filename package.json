@@ -18,5 +18,8 @@
   "devDependencies": {
     "typescript": "^5.9.3",
     "wxt": "^0.20.25"
+  },
+  "dependencies": {
+    "compromise": "^14.15.0"
   }
 }

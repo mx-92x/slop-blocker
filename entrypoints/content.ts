@@ -5,6 +5,7 @@ import { KeywordRule } from '@/components/scorer/KeywordRule';
 import { UsernamePatternRule } from '@/components/scorer/UsernamePatternRule';
 import { DefaultAvatarRule } from '@/components/scorer/DefaultAvatarRule';
 import { LinkSpamRule } from '@/components/scorer/LinkSpamRule';
+import { EngagementFarmRule } from '@/components/scorer/EngagementFarmRule';
 import { hideTweet } from '@/components/replyHider';
 import {
   findBrokenInnerSelectors,
@@ -20,17 +21,12 @@ function normalizeHandle(handle: string): string {
   return handle.toLowerCase().replace(/^@/, '');
 }
 
-function buildScorer(settings: Settings): Scorer {
-  return new Scorer([
-    new KeywordRule(settings.keywords),
-    new UsernamePatternRule(settings.usernamePatternScore),
-    new DefaultAvatarRule(settings.defaultAvatarScore),
-    new LinkSpamRule(settings.linkSpamScore),
-  ]);
-}
-
 function buildAllowlist(handles: string[]): Set<string> {
   return new Set(handles.map(normalizeHandle));
+}
+
+function isStatusPage(): boolean {
+  return location.pathname.includes('/status/');
 }
 
 export default defineContentScript({
@@ -39,9 +35,32 @@ export default defineContentScript({
     console.log('[Twitter Slop Filter] content script loaded');
 
     let settings: Settings = await loadSettings();
-    let scorer = buildScorer(settings);
     let allowlist = buildAllowlist(settings.allowlist);
     let healthChecked = false;
+    let opCaptured = false;
+
+    const engagementFarmRule = new EngagementFarmRule(
+      settings.engagementFarmScore,
+      settings.engagementFarmOverlap,
+      settings.engagementFarmMinLength,
+    );
+
+    function buildScorer(s: Settings): Scorer {
+      engagementFarmRule.configure(
+        s.engagementFarmScore,
+        s.engagementFarmOverlap,
+        s.engagementFarmMinLength,
+      );
+      return new Scorer([
+        new KeywordRule(s.keywords),
+        new UsernamePatternRule(s.usernamePatternScore),
+        new DefaultAvatarRule(s.defaultAvatarScore),
+        new LinkSpamRule(s.linkSpamScore),
+        engagementFarmRule,
+      ]);
+    }
+
+    let scorer = buildScorer(settings);
 
     watchSettings((next) => {
       settings = next;
@@ -61,14 +80,21 @@ export default defineContentScript({
         }
       }
 
+      const text =
+        tweet.querySelector(selectors.tweetText)?.textContent?.trim() ?? '';
+
+      if (!opCaptured && isStatusPage() && text) {
+        engagementFarmRule.setOp(text);
+        opCaptured = true;
+        return;
+      }
+
       const href =
         tweet.querySelector(selectors.userLink)?.getAttribute('href') ?? '';
       const handle = href.startsWith('/') ? href.slice(1) : '';
 
       if (allowlist.has(normalizeHandle(handle))) return;
 
-      const text =
-        tweet.querySelector(selectors.tweetText)?.textContent?.trim() ?? '';
       const avatarSrc =
         tweet.querySelector(selectors.userAvatar)?.getAttribute('src') ?? '';
 

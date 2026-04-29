@@ -5,6 +5,9 @@ export interface Settings {
   usernamePatternScore: number;
   defaultAvatarScore: number;
   linkSpamScore: number;
+  engagementFarmScore: number;
+  engagementFarmOverlap: number;
+  engagementFarmMinLength: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -14,6 +17,9 @@ export const DEFAULT_SETTINGS: Settings = {
   usernamePatternScore: 0.3,
   defaultAvatarScore: 0.3,
   linkSpamScore: 0.4,
+  engagementFarmScore: 0.2,
+  engagementFarmOverlap: 0.5,
+  engagementFarmMinLength: 30,
 };
 
 const KEYS = [
@@ -23,6 +29,9 @@ const KEYS = [
   'usernamePatternScore',
   'defaultAvatarScore',
   'linkSpamScore',
+  'engagementFarmScore',
+  'engagementFarmOverlap',
+  'engagementFarmMinLength',
 ] as const;
 
 export async function loadSettings(): Promise<Settings> {
@@ -50,6 +59,18 @@ export async function loadSettings(): Promise<Settings> {
       typeof stored.linkSpamScore === 'number'
         ? stored.linkSpamScore
         : DEFAULT_SETTINGS.linkSpamScore,
+    engagementFarmScore:
+      typeof stored.engagementFarmScore === 'number'
+        ? stored.engagementFarmScore
+        : DEFAULT_SETTINGS.engagementFarmScore,
+    engagementFarmOverlap:
+      typeof stored.engagementFarmOverlap === 'number'
+        ? stored.engagementFarmOverlap
+        : DEFAULT_SETTINGS.engagementFarmOverlap,
+    engagementFarmMinLength:
+      typeof stored.engagementFarmMinLength === 'number'
+        ? stored.engagementFarmMinLength
+        : DEFAULT_SETTINGS.engagementFarmMinLength,
   };
 }
 
