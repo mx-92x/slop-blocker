@@ -25,7 +25,17 @@ import {
   judgeText,
   persistLlmAvailability,
   type LlmAvailability,
+  type LlmMode,
 } from '@/components/llm';
+
+function selectLlmMode(
+  s: Settings,
+  availability: LlmAvailability,
+): LlmMode | null {
+  if (s.llmEnabled && availability === 'available') return 'local';
+  if (s.byokProvider !== 'off') return 'byok';
+  return null;
+}
 
 function normalizeHandle(handle: string): string {
   return handle.toLowerCase().replace(/^@/, '');
@@ -283,15 +293,15 @@ export default defineContentScript({
           `[Twitter Slop Filter] flagged @${handle} (${score}): ${reasonText}`,
         );
 
+        const llmMode = selectLlmMode(settings, llmAvailability);
         if (
-          settings.llmEnabled &&
-          llmAvailability === 'available' &&
+          llmMode !== null &&
           result.total >= LLM_AMBIGUOUS_MIN &&
           text
         ) {
           const heuristicTotal = result.total;
           const heuristicHits = result.hits;
-          void judgeText(text).then((llmScore) => {
+          void judgeText(text, llmMode).then((llmScore) => {
             if (llmScore === null || llmScore < LLM_HIDE_THRESHOLD) return;
             if (tweet.dataset.tsfHidden === 'true') return;
 
@@ -324,18 +334,21 @@ export default defineContentScript({
         }
       }
 
-      if (settings.llmDryRun && llmAvailability === 'available' && text) {
-        void judgeText(text).then((llmScore) => {
-          if (llmScore === null) {
-            console.log(
-              `[Twitter Slop Filter] LLM dry-run @${handle}: no judgment`,
-            );
-          } else {
-            console.log(
-              `[Twitter Slop Filter] LLM dry-run @${handle}: heuristic ${score} | LLM ${llmScore.toFixed(2)}`,
-            );
-          }
-        });
+      if (settings.llmDryRun && text) {
+        const dryRunMode = selectLlmMode(settings, llmAvailability);
+        if (dryRunMode !== null) {
+          void judgeText(text, dryRunMode).then((llmScore) => {
+            if (llmScore === null) {
+              console.log(
+                `[Twitter Slop Filter] LLM dry-run @${handle} (${dryRunMode}): no judgment`,
+              );
+            } else {
+              console.log(
+                `[Twitter Slop Filter] LLM dry-run @${handle} (${dryRunMode}): heuristic ${score} | LLM ${llmScore.toFixed(2)}`,
+              );
+            }
+          });
+        }
       }
     });
   },

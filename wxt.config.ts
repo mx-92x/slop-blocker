@@ -6,6 +6,7 @@ export default defineConfig({
   manifest: {
     name: 'Twitter Slop Filter',
     permissions: ['storage', 'sidePanel'],
+    host_permissions: ['http://localhost/*', 'http://127.0.0.1/*'],
     commands: {
       'toggle-filter': {
         suggested_key: {

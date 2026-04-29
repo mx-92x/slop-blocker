@@ -1,4 +1,5 @@
 export type Theme = 'auto' | 'light' | 'dark';
+export type ByokProvider = 'off' | 'ollama';
 
 export interface Settings {
   enabled: boolean;
@@ -11,6 +12,9 @@ export interface Settings {
   hideQuoteTweetReplies: boolean;
   llmEnabled: boolean;
   llmDryRun: boolean;
+  byokProvider: ByokProvider;
+  byokEndpoint: string;
+  byokModel: string;
   theme: Theme;
   keywordEnabled: boolean;
   usernamePatternEnabled: boolean;
@@ -36,6 +40,9 @@ export const DEFAULT_SETTINGS: Settings = {
   hideQuoteTweetReplies: false,
   llmEnabled: false,
   llmDryRun: false,
+  byokProvider: 'off',
+  byokEndpoint: 'http://localhost:11434/v1',
+  byokModel: 'llama3.2:3b',
   theme: 'auto',
   keywordEnabled: true,
   usernamePatternEnabled: true,
@@ -61,6 +68,9 @@ const KEYS = [
   'hideQuoteTweetReplies',
   'llmEnabled',
   'llmDryRun',
+  'byokProvider',
+  'byokEndpoint',
+  'byokModel',
   'theme',
   'keywordEnabled',
   'usernamePatternEnabled',
@@ -76,6 +86,16 @@ const KEYS = [
 ] as const;
 
 const THEMES: Theme[] = ['auto', 'light', 'dark'];
+const BYOK_PROVIDERS: ByokProvider[] = ['off', 'ollama'];
+
+function str<K extends keyof Settings>(
+  stored: Record<string, unknown>,
+  key: K & string,
+): Settings[K] {
+  return (
+    typeof stored[key] === 'string' ? stored[key] : DEFAULT_SETTINGS[key]
+  ) as Settings[K];
+}
 
 function bool<K extends keyof Settings>(
   stored: Record<string, unknown>,
@@ -114,6 +134,11 @@ export async function loadSettings(): Promise<Settings> {
     hideQuoteTweetReplies: bool(stored, 'hideQuoteTweetReplies'),
     llmEnabled: bool(stored, 'llmEnabled'),
     llmDryRun: bool(stored, 'llmDryRun'),
+    byokProvider: BYOK_PROVIDERS.includes(stored.byokProvider as ByokProvider)
+      ? (stored.byokProvider as ByokProvider)
+      : DEFAULT_SETTINGS.byokProvider,
+    byokEndpoint: str(stored, 'byokEndpoint'),
+    byokModel: str(stored, 'byokModel'),
     theme: THEMES.includes(stored.theme as Theme)
       ? (stored.theme as Theme)
       : DEFAULT_SETTINGS.theme,

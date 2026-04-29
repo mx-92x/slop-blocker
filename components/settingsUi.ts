@@ -2,6 +2,7 @@ import {
   loadSettings,
   saveSettings,
   watchSettings,
+  type ByokProvider,
   type Settings,
   type Theme,
 } from '@/components/settings';
@@ -195,6 +196,9 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   const filterEnabledEl = $<HTMLInputElement>('filter-enabled');
   const llmEnabledEl = $<HTMLInputElement>('llm-enabled');
   const llmDryRunEl = $<HTMLInputElement>('llm-dry-run');
+  const byokProviderEl = $<HTMLSelectElement>('byok-provider');
+  const byokEndpointEl = $<HTMLInputElement>('byok-endpoint');
+  const byokModelEl = $<HTMLInputElement>('byok-model');
   const keywordsEl = $<HTMLTextAreaElement>('keywords');
   const allowlistEl = $<HTMLTextAreaElement>('allowlist');
   const blocklistAutoAddEl = $<HTMLInputElement>('blocklist-auto-add');
@@ -241,6 +245,21 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   bindCheckbox(filterEnabledEl, settings.enabled, 'enabled');
   bindCheckbox(llmEnabledEl, settings.llmEnabled, 'llmEnabled');
   bindCheckbox(llmDryRunEl, settings.llmDryRun, 'llmDryRun');
+
+  byokProviderEl.value = settings.byokProvider;
+  byokEndpointEl.value = settings.byokEndpoint;
+  byokModelEl.value = settings.byokModel;
+  byokProviderEl.addEventListener('change', () => {
+    void saveSettings({
+      byokProvider: byokProviderEl.value as ByokProvider,
+    });
+  });
+  byokEndpointEl.addEventListener('input', () => {
+    void saveSettings({ byokEndpoint: byokEndpointEl.value.trim() });
+  });
+  byokModelEl.addEventListener('input', () => {
+    void saveSettings({ byokModel: byokModelEl.value.trim() });
+  });
   bindCheckbox(
     blocklistAutoAddEl,
     settings.autoAddToBlockedList,

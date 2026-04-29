@@ -123,27 +123,59 @@ function cacheKey(hash: string): string {
   return `_llmCache.${PROMPT_VERSION}.${hash}`;
 }
 
-export async function judgeText(text: string): Promise<number | null> {
+export type LlmMode = 'local' | 'byok';
+
+async function callViaBackground(prompt: string): Promise<string | null> {
+  try {
+    const response = (await browser.runtime.sendMessage({
+      type: 'llm-prompt',
+      text: prompt,
+    })) as { result?: unknown; error?: string } | undefined;
+    if (!response) return null;
+    if (response.error) {
+      console.warn('[Twitter Slop Filter] BYOK error:', response.error);
+      return null;
+    }
+    return typeof response.result === 'string' ? response.result : null;
+  } catch (err) {
+    console.warn('[Twitter Slop Filter] BYOK call failed:', err);
+    return null;
+  }
+}
+
+export async function judgeText(
+  text: string,
+  mode: LlmMode,
+): Promise<number | null> {
   const trimmed = text.trim();
   if (trimmed.length === 0) return null;
 
-  const key = cacheKey(await hashText(trimmed));
+  const key = `${cacheKey(await hashText(trimmed))}.${mode}`;
   const cached = await browser.storage.session.get(key);
   if (key in cached) {
     const v = cached[key];
     if (typeof v === 'number') return v >= 0 ? v : null;
   }
 
-  const { result, error } = await callBridge(
-    'prompt',
-    { text: buildPrompt(trimmed) },
-    PROMPT_TIMEOUT_MS,
-  );
-  if (error || typeof result !== 'string') {
+  const prompt = buildPrompt(trimmed);
+  let raw: string | null = null;
+
+  if (mode === 'local') {
+    const { result, error } = await callBridge(
+      'prompt',
+      { text: prompt },
+      PROMPT_TIMEOUT_MS,
+    );
+    raw = error || typeof result !== 'string' ? null : result;
+  } else {
+    raw = await callViaBackground(prompt);
+  }
+
+  if (raw === null) {
     return null;
   }
 
-  const score = parseScore(result);
+  const score = parseScore(raw);
   await browser.storage.session.set({ [key]: score ?? -1 });
   return score;
 }

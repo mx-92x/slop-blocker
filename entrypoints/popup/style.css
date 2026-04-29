@@ -628,3 +628,39 @@ details > h3 {
 .import-input::file-selector-button:hover {
   background: var(--tsf-accent-soft);
 }
+
+.byok-details {
+  margin-top: 12px;
+}
+
+.byok-details > section {
+  margin-top: 10px;
+}
+
+.byok-select,
+.byok-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--tsf-border);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  background: var(--tsf-surface);
+  color: var(--tsf-text);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.byok-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.byok-select:focus,
+.byok-input:focus {
+  outline: none;
+  border-color: var(--tsf-accent);
+  box-shadow: 0 0 0 1px var(--tsf-accent);
+}
