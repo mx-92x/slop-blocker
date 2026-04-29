@@ -193,6 +193,7 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
     root.querySelector<T>(`#${id}`)!;
 
   const filterEnabledEl = $<HTMLInputElement>('filter-enabled');
+  const llmEnabledEl = $<HTMLInputElement>('llm-enabled');
   const llmDryRunEl = $<HTMLInputElement>('llm-dry-run');
   const keywordsEl = $<HTMLTextAreaElement>('keywords');
   const allowlistEl = $<HTMLTextAreaElement>('allowlist');
@@ -238,6 +239,7 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   }
 
   bindCheckbox(filterEnabledEl, settings.enabled, 'enabled');
+  bindCheckbox(llmEnabledEl, settings.llmEnabled, 'llmEnabled');
   bindCheckbox(llmDryRunEl, settings.llmDryRun, 'llmDryRun');
   bindCheckbox(
     blocklistAutoAddEl,

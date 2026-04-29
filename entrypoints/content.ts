@@ -1,6 +1,6 @@
 import selectors from '@/components/selectors.json';
 import { observeTweets } from '@/components/replyObserver';
-import { Scorer } from '@/components/scorer/Scorer';
+import { Scorer, type RuleHit } from '@/components/scorer/Scorer';
 import { type Rule } from '@/components/scorer/Rule';
 import { KeywordRule } from '@/components/scorer/KeywordRule';
 import { UsernamePatternRule } from '@/components/scorer/UsernamePatternRule';
@@ -41,6 +41,8 @@ function isStatusPage(): boolean {
 
 const FIRST_REPLY_HIDDEN_REASON = 'first reply hidden by setting';
 const FEED_TEXT_LIMIT = 240;
+const LLM_AMBIGUOUS_MIN = 0.3;
+const LLM_HIDE_THRESHOLD = 0.6;
 
 function firstReplyHideInfo(): HideInfo {
   return {
@@ -280,6 +282,46 @@ export default defineContentScript({
         console.log(
           `[Twitter Slop Filter] flagged @${handle} (${score}): ${reasonText}`,
         );
+
+        if (
+          settings.llmEnabled &&
+          llmAvailability === 'available' &&
+          result.total >= LLM_AMBIGUOUS_MIN &&
+          text
+        ) {
+          const heuristicTotal = result.total;
+          const heuristicHits = result.hits;
+          void judgeText(text).then((llmScore) => {
+            if (llmScore === null || llmScore < LLM_HIDE_THRESHOLD) return;
+            if (tweet.dataset.tsfHidden === 'true') return;
+
+            const llmHit: RuleHit = {
+              name: 'llm',
+              score: llmScore,
+              reason: `AI/spam likelihood ${llmScore.toFixed(2)}`,
+            };
+            const augmentedTotal = heuristicTotal + llmScore;
+            const info: HideInfo = {
+              summary: `LLM-confirmed: score ${augmentedTotal.toFixed(2)} ≥ threshold ${settings.threshold.toFixed(2)}`,
+              total: augmentedTotal,
+              threshold: settings.threshold,
+              hits: [...heuristicHits, llmHit],
+            };
+            hideTweet(tweet, info);
+            broadcastHidden(handle, text, info);
+            console.log(
+              `[Twitter Slop Filter] hidden @${handle} (LLM): heuristic ${heuristicTotal.toFixed(2)} + LLM ${llmScore.toFixed(2)}`,
+            );
+            if (
+              settings.autoAddToBlockedList &&
+              handle &&
+              !blocklist.has(normalizedHandle)
+            ) {
+              const next = [...settings.blockedUsers, handle];
+              void saveSettings({ blockedUsers: next });
+            }
+          });
+        }
       }
 
       if (settings.llmDryRun && llmAvailability === 'available' && text) {

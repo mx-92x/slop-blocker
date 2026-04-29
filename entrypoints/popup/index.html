@@ -27,6 +27,13 @@
             <span class="llm-status-pill" id="llm-status-pill" data-status="unknown">checking…</span>
           </div>
           <label class="checkbox-row" style="margin-top: 10px;">
+            <input type="checkbox" id="llm-enabled" />
+            <span>LLM second opinion</span>
+          </label>
+          <p class="hint">
+            For replies the heuristic flags but doesn't hide, ask the on-device LLM. Hides if the LLM judges them likely AI/spam.
+          </p>
+          <label class="checkbox-row" style="margin-top: 10px;">
             <input type="checkbox" id="llm-dry-run" />
             <span>LLM dry-run (logs only)</span>
           </label>

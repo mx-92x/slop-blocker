@@ -9,6 +9,7 @@ export interface Settings {
   threshold: number;
   hideFirstReply: boolean;
   hideQuoteTweetReplies: boolean;
+  llmEnabled: boolean;
   llmDryRun: boolean;
   theme: Theme;
   keywordEnabled: boolean;
@@ -33,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   threshold: 0.5,
   hideFirstReply: false,
   hideQuoteTweetReplies: false,
+  llmEnabled: false,
   llmDryRun: false,
   theme: 'auto',
   keywordEnabled: true,
@@ -57,6 +59,7 @@ const KEYS = [
   'threshold',
   'hideFirstReply',
   'hideQuoteTweetReplies',
+  'llmEnabled',
   'llmDryRun',
   'theme',
   'keywordEnabled',
@@ -109,6 +112,7 @@ export async function loadSettings(): Promise<Settings> {
     threshold: num(stored, 'threshold'),
     hideFirstReply: bool(stored, 'hideFirstReply'),
     hideQuoteTweetReplies: bool(stored, 'hideQuoteTweetReplies'),
+    llmEnabled: bool(stored, 'llmEnabled'),
     llmDryRun: bool(stored, 'llmDryRun'),
     theme: THEMES.includes(stored.theme as Theme)
       ? (stored.theme as Theme)
