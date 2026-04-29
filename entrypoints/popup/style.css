@@ -512,3 +512,72 @@ details > h3 {
 .lists-details > section:first-of-type {
   margin-top: 12px;
 }
+
+.backup-tip {
+  margin-top: 12px;
+  margin-bottom: 4px;
+  padding: 10px 12px;
+  background: var(--tsf-accent-soft);
+  border-radius: 10px;
+  color: var(--tsf-text);
+}
+
+.backup-tip strong {
+  color: var(--tsf-accent);
+}
+
+.export-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.export-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--tsf-border);
+  border-radius: 9999px;
+  background: var(--tsf-bg);
+  color: var(--tsf-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.export-btn:hover {
+  background: var(--tsf-accent-soft);
+  border-color: var(--tsf-accent);
+  color: var(--tsf-accent);
+}
+
+.import-input {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  font: inherit;
+  font-size: 12px;
+  color: var(--tsf-text-secondary);
+}
+
+.import-input::file-selector-button {
+  padding: 6px 14px;
+  margin-right: 10px;
+  border: 1px solid var(--tsf-accent);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--tsf-accent);
+  font: inherit;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.import-input::file-selector-button:hover {
+  background: var(--tsf-accent-soft);
+}

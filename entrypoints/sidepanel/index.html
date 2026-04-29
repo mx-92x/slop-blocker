@@ -221,6 +221,35 @@
           </section>
         </details>
 
+        <details class="backup-details">
+          <summary>Backup &amp; share</summary>
+          <p class="hint backup-tip">
+            Tip: export <strong>Everything</strong> as a JSON backup before major changes.
+          </p>
+          <section>
+            <label>Export</label>
+            <div class="export-row" id="export-row">
+              <button type="button" class="export-btn" data-scope="everything">Everything</button>
+              <button type="button" class="export-btn" data-scope="settings">Settings</button>
+              <button type="button" class="export-btn" data-scope="keywords">Keywords</button>
+              <button type="button" class="export-btn" data-scope="allowlist">Allowlist</button>
+              <button type="button" class="export-btn" data-scope="blocklist">Blocklist</button>
+            </div>
+          </section>
+          <section>
+            <label for="import-input">Import</label>
+            <p class="hint">
+              Replaces only the scope encoded in the file (e.g. importing a Blocklist file replaces only your blocklist).
+            </p>
+            <input
+              type="file"
+              id="import-input"
+              accept=".json,application/json"
+              class="import-input"
+            />
+          </section>
+        </details>
+
         <section>
           <label>Theme</label>
           <div class="theme-toggle">

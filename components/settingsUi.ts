@@ -5,6 +5,14 @@ import {
   type Settings,
   type Theme,
 } from '@/components/settings';
+import {
+  buildExport,
+  describeScopeCount,
+  downloadExport,
+  parseImport,
+  SCOPE_LABEL,
+  type ExportScope,
+} from '@/components/portConfig';
 
 function applyTheme(theme: Theme): void {
   if (theme === 'auto') {
@@ -340,5 +348,68 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
       filterEnabledEl.checked = next.enabled;
     }
     blocklist.update(next.blockedUsers);
+  });
+
+  bindBackup(root);
+}
+
+function describeCurrentForScope(
+  scope: ExportScope,
+  current: Settings,
+): string {
+  if (scope === 'keywords')
+    return `${current.keywords.length} keyword(s)`;
+  if (scope === 'allowlist')
+    return `${current.allowlist.length} handle(s)`;
+  if (scope === 'blocklist')
+    return `${current.blockedUsers.length} handle(s)`;
+  if (scope === 'settings') return 'rule weights and toggles';
+  return 'all settings';
+}
+
+function bindBackup(root: ParentNode): void {
+  const exportRow = root.querySelector<HTMLElement>('#export-row');
+  const importInput = root.querySelector<HTMLInputElement>('#import-input');
+  if (!exportRow || !importInput) return;
+
+  exportRow.addEventListener('click', async (event) => {
+    const target = event.target as HTMLElement;
+    const button = target.closest<HTMLButtonElement>('button.export-btn');
+    if (!button) return;
+    const scope = button.dataset.scope as ExportScope | undefined;
+    if (!scope || !(scope in SCOPE_LABEL)) return;
+
+    const current = await loadSettings();
+    const file = buildExport(scope, current);
+    downloadExport(file);
+  });
+
+  importInput.addEventListener('change', async () => {
+    const file = importInput.files?.[0];
+    if (!file) return;
+
+    const text = await file.text();
+    importInput.value = '';
+
+    const parsed = parseImport(text);
+    if (!parsed) {
+      window.alert(
+        'Import failed: file is not a valid Twitter Slop Filter export.',
+      );
+      return;
+    }
+
+    const current = await loadSettings();
+    const scope = parsed.scope;
+    const incoming = describeScopeCount(scope, parsed.data);
+    const existing = describeCurrentForScope(scope, current);
+
+    const ok = window.confirm(
+      `Replace your ${SCOPE_LABEL[scope]} (${existing}) with imported file (${incoming})? This cannot be undone.`,
+    );
+    if (!ok) return;
+
+    await saveSettings(parsed.data);
+    window.alert(`${SCOPE_LABEL[scope]} replaced. Reload the page to apply.`);
   });
 }
