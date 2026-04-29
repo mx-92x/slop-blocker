@@ -22,7 +22,9 @@ import type { HideInfo } from '@/components/hideInfo';
 import { showToast } from '@/components/toast';
 import {
   checkLlmAvailability,
+  judgeText,
   persistLlmAvailability,
+  type LlmAvailability,
 } from '@/components/llm';
 
 function normalizeHandle(handle: string): string {
@@ -71,7 +73,9 @@ export default defineContentScript({
   async main() {
     console.log('[Twitter Slop Filter] content script loaded');
 
+    let llmAvailability: LlmAvailability = 'unknown';
     void checkLlmAvailability().then((status) => {
+      llmAvailability = status;
       console.log(`[Twitter Slop Filter] LLM availability: ${status}`);
       void persistLlmAvailability(status);
     });
@@ -276,6 +280,20 @@ export default defineContentScript({
         console.log(
           `[Twitter Slop Filter] flagged @${handle} (${score}): ${reasonText}`,
         );
+      }
+
+      if (settings.llmDryRun && llmAvailability === 'available' && text) {
+        void judgeText(text).then((llmScore) => {
+          if (llmScore === null) {
+            console.log(
+              `[Twitter Slop Filter] LLM dry-run @${handle}: no judgment`,
+            );
+          } else {
+            console.log(
+              `[Twitter Slop Filter] LLM dry-run @${handle}: heuristic ${score} | LLM ${llmScore.toFixed(2)}`,
+            );
+          }
+        });
       }
     });
   },

@@ -27,13 +27,17 @@ interface BridgeResponse {
   error?: string;
 }
 
-function callBridge(type: 'availability'): Promise<BridgeResponse> {
+function callBridge(
+  type: 'availability' | 'prompt',
+  payload: Record<string, unknown> = {},
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<BridgeResponse> {
   return new Promise((resolve) => {
     const id = ++nextId;
     const timeoutId = window.setTimeout(() => {
       window.removeEventListener(RESPONSE_EVENT, handler);
       resolve({ id, error: 'timeout' });
-    }, REQUEST_TIMEOUT_MS);
+    }, timeoutMs);
 
     const handler = (event: Event): void => {
       const detail = (event as CustomEvent<BridgeResponse>).detail;
@@ -45,7 +49,7 @@ function callBridge(type: 'availability'): Promise<BridgeResponse> {
 
     window.addEventListener(RESPONSE_EVENT, handler);
     window.dispatchEvent(
-      new CustomEvent(REQUEST_EVENT, { detail: { id, type } }),
+      new CustomEvent(REQUEST_EVENT, { detail: { id, type, ...payload } }),
     );
   });
 }
@@ -87,4 +91,59 @@ export function watchLlmAvailability(
   };
   browser.storage.onChanged.addListener(listener);
   return () => browser.storage.onChanged.removeListener(listener);
+}
+
+const PROMPT_VERSION = 'v1';
+const PROMPT_TIMEOUT_MS = 12000;
+
+function buildPrompt(text: string): string {
+  return `Rate this Twitter reply on a scale of 1 to 10, where 1 = clearly authentic human reply and 10 = clearly AI-generated or engagement-farming spam. Respond with ONLY the digit, no other words.
+
+Reply: "${text}"`;
+}
+
+function parseScore(response: string): number | null {
+  const match = response.match(/\b(10|[1-9])\b/);
+  if (!match) return null;
+  const n = Number(match[1]);
+  if (!Number.isFinite(n) || n < 1 || n > 10) return null;
+  return n / 10;
+}
+
+async function hashText(text: string): Promise<string> {
+  const buf = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(digest))
+    .slice(0, 16)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function cacheKey(hash: string): string {
+  return `_llmCache.${PROMPT_VERSION}.${hash}`;
+}
+
+export async function judgeText(text: string): Promise<number | null> {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) return null;
+
+  const key = cacheKey(await hashText(trimmed));
+  const cached = await browser.storage.session.get(key);
+  if (key in cached) {
+    const v = cached[key];
+    if (typeof v === 'number') return v >= 0 ? v : null;
+  }
+
+  const { result, error } = await callBridge(
+    'prompt',
+    { text: buildPrompt(trimmed) },
+    PROMPT_TIMEOUT_MS,
+  );
+  if (error || typeof result !== 'string') {
+    return null;
+  }
+
+  const score = parseScore(result);
+  await browser.storage.session.set({ [key]: score ?? -1 });
+  return score;
 }
