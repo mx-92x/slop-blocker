@@ -19,6 +19,15 @@ import {
   watchLlmAvailability,
   type LlmAvailability,
 } from '@/components/llm';
+import {
+  clearVault,
+  getVaultState,
+  lock as lockVault,
+  saveAndUnlock,
+  unlock as unlockVault,
+  watchVault,
+  type VaultState,
+} from '@/components/keyVault';
 
 function applyTheme(theme: Theme): void {
   if (theme === 'auto') {
@@ -196,9 +205,15 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   const filterEnabledEl = $<HTMLInputElement>('filter-enabled');
   const llmEnabledEl = $<HTMLInputElement>('llm-enabled');
   const llmDryRunEl = $<HTMLInputElement>('llm-dry-run');
+  const llmAmbiguousMinEl = $<HTMLInputElement>('llm-ambiguous-min');
+  const llmAmbiguousMinValueEl = $('llm-ambiguous-min-value');
+  const llmHideThresholdEl = $<HTMLInputElement>('llm-hide-threshold');
+  const llmHideThresholdValueEl = $('llm-hide-threshold-value');
   const byokProviderEl = $<HTMLSelectElement>('byok-provider');
   const byokEndpointEl = $<HTMLInputElement>('byok-endpoint');
   const byokModelEl = $<HTMLInputElement>('byok-model');
+  const byokKeySectionEl = $<HTMLElement>('byok-key-section');
+  const byokWarningEl = $<HTMLElement>('byok-warning');
   const keywordsEl = $<HTMLTextAreaElement>('keywords');
   const allowlistEl = $<HTMLTextAreaElement>('allowlist');
   const blocklistAutoAddEl = $<HTMLInputElement>('blocklist-auto-add');
@@ -246,13 +261,40 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   bindCheckbox(llmEnabledEl, settings.llmEnabled, 'llmEnabled');
   bindCheckbox(llmDryRunEl, settings.llmDryRun, 'llmDryRun');
 
+  bindSlider(
+    llmAmbiguousMinEl,
+    llmAmbiguousMinValueEl,
+    settings.llmAmbiguousMin,
+    fmtScore,
+    (v) => saveSettings({ llmAmbiguousMin: v }),
+  );
+  bindSlider(
+    llmHideThresholdEl,
+    llmHideThresholdValueEl,
+    settings.llmHideThreshold,
+    fmtScore,
+    (v) => saveSettings({ llmHideThreshold: v }),
+  );
+
   byokProviderEl.value = settings.byokProvider;
   byokEndpointEl.value = settings.byokEndpoint;
   byokModelEl.value = settings.byokModel;
+
+  function applyProviderUi(provider: ByokProvider): void {
+    const needsKey = provider === 'openai' || provider === 'anthropic';
+    const supportsKey =
+      provider === 'openai' ||
+      provider === 'anthropic' ||
+      provider === 'openai-compat';
+    byokKeySectionEl.hidden = !supportsKey;
+    byokWarningEl.hidden = !needsKey;
+  }
+  applyProviderUi(settings.byokProvider);
+
   byokProviderEl.addEventListener('change', () => {
-    void saveSettings({
-      byokProvider: byokProviderEl.value as ByokProvider,
-    });
+    const value = byokProviderEl.value as ByokProvider;
+    applyProviderUi(value);
+    void saveSettings({ byokProvider: value });
   });
   byokEndpointEl.addEventListener('input', () => {
     void saveSettings({ byokEndpoint: byokEndpointEl.value.trim() });
@@ -260,6 +302,8 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   byokModelEl.addEventListener('input', () => {
     void saveSettings({ byokModel: byokModelEl.value.trim() });
   });
+
+  void bindKeyVault(root);
   bindCheckbox(
     blocklistAutoAddEl,
     settings.autoAddToBlockedList,
@@ -391,14 +435,133 @@ const LLM_STATUS_TEXT: Record<LlmAvailability, string> = {
   available: 'ready',
 };
 
+async function bindKeyVault(root: ParentNode): Promise<void> {
+  const $ = <T extends HTMLElement>(id: string): T =>
+    root.querySelector<T>(`#${id}`)!;
+
+  const stateEls: Record<VaultState, HTMLElement> = {
+    empty: $('byok-key-empty'),
+    locked: $('byok-key-locked'),
+    unlocked: $('byok-key-unlocked'),
+  };
+  const keyInputEl = $<HTMLInputElement>('byok-key-input');
+  const passNewEl = $<HTMLInputElement>('byok-pass-new');
+  const passUnlockEl = $<HTMLInputElement>('byok-pass-unlock');
+  const saveBtn = $<HTMLButtonElement>('byok-save-btn');
+  const unlockBtn = $<HTMLButtonElement>('byok-unlock-btn');
+  const lockBtn = $<HTMLButtonElement>('byok-lock-btn');
+  const clearLockedBtn = $<HTMLButtonElement>('byok-clear-locked-btn');
+  const clearUnlockedBtn = $<HTMLButtonElement>('byok-clear-unlocked-btn');
+  const saveErrorEl = $<HTMLElement>('byok-save-error');
+  const unlockErrorEl = $<HTMLElement>('byok-unlock-error');
+
+  function showError(el: HTMLElement, message: string): void {
+    el.textContent = message;
+    el.hidden = false;
+  }
+
+  function clearError(el: HTMLElement): void {
+    el.textContent = '';
+    el.hidden = true;
+  }
+
+  async function render(): Promise<void> {
+    const state = await getVaultState();
+    for (const key of Object.keys(stateEls) as VaultState[]) {
+      stateEls[key].hidden = key !== state;
+    }
+    if (state === 'empty') {
+      keyInputEl.value = '';
+      passNewEl.value = '';
+      clearError(saveErrorEl);
+    } else if (state === 'locked') {
+      passUnlockEl.value = '';
+      clearError(unlockErrorEl);
+    }
+  }
+
+  saveBtn.addEventListener('click', async () => {
+    clearError(saveErrorEl);
+    const apiKey = keyInputEl.value.trim();
+    const pass = passNewEl.value;
+    if (!apiKey) {
+      showError(saveErrorEl, 'API key is required.');
+      return;
+    }
+    if (pass.length < 6) {
+      showError(saveErrorEl, 'Passphrase must be at least 6 characters.');
+      return;
+    }
+    saveBtn.disabled = true;
+    try {
+      await saveAndUnlock(apiKey, pass);
+    } catch (err) {
+      showError(saveErrorEl, `Save failed: ${String(err)}`);
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  unlockBtn.addEventListener('click', async () => {
+    clearError(unlockErrorEl);
+    const pass = passUnlockEl.value;
+    if (!pass) {
+      showError(unlockErrorEl, 'Enter your passphrase.');
+      return;
+    }
+    unlockBtn.disabled = true;
+    try {
+      const ok = await unlockVault(pass);
+      if (!ok) {
+        showError(unlockErrorEl, 'Wrong passphrase.');
+      }
+    } finally {
+      unlockBtn.disabled = false;
+    }
+  });
+
+  passUnlockEl.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      unlockBtn.click();
+    }
+  });
+
+  lockBtn.addEventListener('click', () => {
+    void lockVault();
+  });
+
+  const handleClear = async (): Promise<void> => {
+    const ok = window.confirm(
+      'Clear stored API key? You will need to re-enter it. This cannot be undone.',
+    );
+    if (!ok) return;
+    await clearVault();
+  };
+  clearLockedBtn.addEventListener('click', () => void handleClear());
+  clearUnlockedBtn.addEventListener('click', () => void handleClear());
+
+  await render();
+  watchVault(() => {
+    void render();
+  });
+}
+
 async function bindLlmStatus(root: ParentNode): Promise<void> {
   const pill = root.querySelector<HTMLElement>('#llm-status-pill');
   if (!pill) return;
+
+  const localOnly = root.querySelectorAll<HTMLElement>('[data-local-llm]');
 
   function render(status: LlmAvailability): void {
     if (!pill) return;
     pill.dataset.status = status;
     pill.textContent = LLM_STATUS_TEXT[status];
+
+    const showLocal = status !== 'unsupported';
+    for (const el of localOnly) {
+      el.hidden = !showLocal;
+    }
   }
 
   render(await loadCachedLlmAvailability());

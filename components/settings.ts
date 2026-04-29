@@ -1,5 +1,10 @@
 export type Theme = 'auto' | 'light' | 'dark';
-export type ByokProvider = 'off' | 'ollama';
+export type ByokProvider =
+  | 'off'
+  | 'ollama'
+  | 'openai'
+  | 'anthropic'
+  | 'openai-compat';
 
 export interface Settings {
   enabled: boolean;
@@ -15,6 +20,8 @@ export interface Settings {
   byokProvider: ByokProvider;
   byokEndpoint: string;
   byokModel: string;
+  llmAmbiguousMin: number;
+  llmHideThreshold: number;
   theme: Theme;
   keywordEnabled: boolean;
   usernamePatternEnabled: boolean;
@@ -43,6 +50,8 @@ export const DEFAULT_SETTINGS: Settings = {
   byokProvider: 'off',
   byokEndpoint: 'http://localhost:11434/v1',
   byokModel: 'llama3.2:3b',
+  llmAmbiguousMin: 0.3,
+  llmHideThreshold: 0.6,
   theme: 'auto',
   keywordEnabled: true,
   usernamePatternEnabled: true,
@@ -71,6 +80,8 @@ const KEYS = [
   'byokProvider',
   'byokEndpoint',
   'byokModel',
+  'llmAmbiguousMin',
+  'llmHideThreshold',
   'theme',
   'keywordEnabled',
   'usernamePatternEnabled',
@@ -86,7 +97,13 @@ const KEYS = [
 ] as const;
 
 const THEMES: Theme[] = ['auto', 'light', 'dark'];
-const BYOK_PROVIDERS: ByokProvider[] = ['off', 'ollama'];
+const BYOK_PROVIDERS: ByokProvider[] = [
+  'off',
+  'ollama',
+  'openai',
+  'anthropic',
+  'openai-compat',
+];
 
 function str<K extends keyof Settings>(
   stored: Record<string, unknown>,
@@ -139,6 +156,8 @@ export async function loadSettings(): Promise<Settings> {
       : DEFAULT_SETTINGS.byokProvider,
     byokEndpoint: str(stored, 'byokEndpoint'),
     byokModel: str(stored, 'byokModel'),
+    llmAmbiguousMin: num(stored, 'llmAmbiguousMin'),
+    llmHideThreshold: num(stored, 'llmHideThreshold'),
     theme: THEMES.includes(stored.theme as Theme)
       ? (stored.theme as Theme)
       : DEFAULT_SETTINGS.theme,

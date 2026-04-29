@@ -51,8 +51,6 @@ function isStatusPage(): boolean {
 
 const FIRST_REPLY_HIDDEN_REASON = 'first reply hidden by setting';
 const FEED_TEXT_LIMIT = 240;
-const LLM_AMBIGUOUS_MIN = 0.3;
-const LLM_HIDE_THRESHOLD = 0.6;
 
 function firstReplyHideInfo(): HideInfo {
   return {
@@ -296,13 +294,14 @@ export default defineContentScript({
         const llmMode = selectLlmMode(settings, llmAvailability);
         if (
           llmMode !== null &&
-          result.total >= LLM_AMBIGUOUS_MIN &&
+          result.total >= settings.llmAmbiguousMin &&
           text
         ) {
           const heuristicTotal = result.total;
           const heuristicHits = result.hits;
+          const hideThreshold = settings.llmHideThreshold;
           void judgeText(text, llmMode).then((llmScore) => {
-            if (llmScore === null || llmScore < LLM_HIDE_THRESHOLD) return;
+            if (llmScore === null || llmScore < hideThreshold) return;
             if (tweet.dataset.tsfHidden === 'true') return;
 
             const llmHit: RuleHit = {

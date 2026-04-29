@@ -664,3 +664,109 @@ details > h3 {
   border-color: var(--tsf-accent);
   box-shadow: 0 0 0 1px var(--tsf-accent);
 }
+
+.byok-key-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.byok-key-row .byok-input {
+  flex: 1;
+}
+
+.byok-reveal-btn {
+  padding: 8px 12px;
+  border: 1px solid var(--tsf-border);
+  border-radius: 12px;
+  background: var(--tsf-surface);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--tsf-text);
+  transition: background-color 0.15s ease;
+}
+
+.byok-reveal-btn:hover {
+  background: var(--tsf-bg-hover);
+}
+
+.byok-warning {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #b45309;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  .byok-warning {
+    color: #fbbf24;
+  }
+}
+
+.llm-tuning {
+  margin-top: 10px;
+}
+
+.byok-vault-state {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.byok-vault-state[hidden] {
+  display: none;
+}
+
+.byok-vault-status {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tsf-text);
+}
+
+.byok-vault-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.byok-vault-error {
+  margin: 0;
+  font-size: 12px;
+  color: #dc2626;
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  .byok-vault-error {
+    color: #f87171;
+  }
+}
+
+.byok-text-btn {
+  background: transparent;
+  border: none;
+  padding: 6px 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tsf-text-secondary);
+  border-radius: 8px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.byok-text-btn:hover {
+  background: var(--tsf-bg-hover);
+  color: var(--tsf-text);
+}

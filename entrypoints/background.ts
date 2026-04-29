@@ -1,5 +1,6 @@
 import { loadSettings, saveSettings } from '@/components/settings';
 import { judgeViaBYOK } from '@/components/byokAdapters';
+import { getUnlockedKey } from '@/components/keyVault';
 
 export default defineBackground(() => {
   browser.commands.onCommand.addListener(async (command) => {
@@ -24,7 +25,8 @@ export default defineBackground(() => {
 
     void (async () => {
       const settings = await loadSettings();
-      const response = await judgeViaBYOK(settings, text);
+      const apiKey = await getUnlockedKey();
+      const response = await judgeViaBYOK(settings, apiKey, text);
       sendResponse(response);
     })();
 
