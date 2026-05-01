@@ -12,6 +12,10 @@ export default defineConfig({
       'https://api.openai.com/*',
       'https://api.anthropic.com/*',
       'https://api.deepseek.com/*',
+      'https://openrouter.ai/*',
+      'https://api.groq.com/*',
+      'https://api.together.xyz/*',
+      'https://api.mistral.ai/*',
     ],
     commands: {
       'toggle-filter': {

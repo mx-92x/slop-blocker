@@ -4,6 +4,7 @@ export type ByokProvider =
   | 'ollama'
   | 'openai'
   | 'anthropic'
+  | 'deepseek'
   | 'openai-compat';
 
 export interface Settings {
@@ -99,6 +100,7 @@ const BYOK_PROVIDERS: ByokProvider[] = [
   'ollama',
   'openai',
   'anthropic',
+  'deepseek',
   'openai-compat',
 ];
 

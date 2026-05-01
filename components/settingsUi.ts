@@ -275,10 +275,12 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   byokModelEl.value = settings.byokModel;
 
   function applyProviderUi(provider: ByokProvider): void {
-    const needsKey = provider === 'openai' || provider === 'anthropic';
+    const needsKey =
+      provider === 'openai' || provider === 'anthropic' || provider === 'deepseek';
     const supportsKey =
       provider === 'openai' ||
       provider === 'anthropic' ||
+      provider === 'deepseek' ||
       provider === 'openai-compat';
     byokKeySectionEl.hidden = !supportsKey;
     byokWarningEl.hidden = !needsKey;

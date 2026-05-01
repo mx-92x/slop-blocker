@@ -13,6 +13,7 @@ interface OpenAILikeConfig {
 
 const OPENAI_DEFAULT_ENDPOINT = 'https://api.openai.com/v1';
 const ANTHROPIC_DEFAULT_ENDPOINT = 'https://api.anthropic.com/v1';
+const DEEPSEEK_DEFAULT_ENDPOINT = 'https://api.deepseek.com/v1';
 
 async function callOpenAILike(
   config: OpenAILikeConfig,
@@ -132,6 +133,17 @@ export async function judgeViaBYOK(
         {
           endpoint: settings.byokEndpoint || OPENAI_DEFAULT_ENDPOINT,
           model: settings.byokModel,
+          apiKey,
+        },
+        prompt,
+      );
+
+    case 'deepseek':
+      if (!apiKey) return { error: 'API key vault is locked or empty' };
+      return callOpenAILike(
+        {
+          endpoint: DEEPSEEK_DEFAULT_ENDPOINT,
+          model: settings.byokModel || 'deepseek-chat',
           apiKey,
         },
         prompt,
