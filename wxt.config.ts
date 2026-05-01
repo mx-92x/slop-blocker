@@ -5,7 +5,7 @@ export default defineConfig({
   manifestVersion: 3,
   manifest: ({ browser }) => ({
     name: 'Slop Blocker',
-    permissions: ['storage', 'sidePanel'],
+    permissions: browser === 'firefox' ? ['storage'] : ['storage', 'sidePanel'],
     host_permissions: [
       'http://localhost/*',
       'http://127.0.0.1/*',
@@ -31,11 +31,11 @@ export default defineConfig({
         gecko: {
           id: 'slop-blocker@mx-92x',
           strict_min_version: '109.0',
+          data_collection_permissions: {
+            required: ['none'],
+            optional: [],
+          },
         },
-      },
-      data_collection_permissions: {
-        required: [],
-        optional: [],
       },
     }),
   }),
