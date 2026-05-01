@@ -3,7 +3,7 @@
   "description": "Local-first browser extension that filters bots, AI-generated replies, and keyword-matched content on Twitter/X.",
   "private": true,
   "version": "0.1.0",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "wxt",

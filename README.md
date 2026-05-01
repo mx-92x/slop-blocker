@@ -116,4 +116,4 @@ Full privacy policy: [PRIVACY.md](PRIVACY.md)
 
 ## License
 
-MIT
+AGPL v3. See [LICENSE](LICENSE).
