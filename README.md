@@ -22,10 +22,16 @@ Open source · No account · No telemetry · All filtering happens in your brows
 
 > Store submission pending. For now, load it manually.
 
+**Chrome, Brave, Edge, Opera, Vivaldi, Arc:**
 1. Download the latest release zip from the [Releases](../../releases) page and unzip it.
-2. Open `chrome://extensions` in Chrome (or `edge://extensions` in Edge).
+2. Open the extensions page (`chrome://extensions`, `edge://extensions`, etc.).
 3. Enable **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the unzipped folder.
+
+**Firefox:**
+1. Download the Firefox zip from the [Releases](../../releases) page and unzip it.
+2. Open `about:debugging` → **This Firefox** → **Load Temporary Add-on**.
+3. Select any file inside the unzipped folder.
 
 ---
 
@@ -100,7 +106,7 @@ Auto, Light, or Dark. Defaults to your OS setting.
 ## Privacy
 
 - No data is ever sent to Slop Blocker's servers — there are none.
-- All settings, keywords, and lists are stored locally in your browser (`chrome.storage.local`).
+- All settings, keywords, and lists are stored locally in your browser's extension storage.
 - If you use BYOK, reply text is sent directly to your chosen provider under your own API key. No third party is involved beyond the provider you selected.
 - API keys are encrypted on your device using AES-GCM with a PBKDF2-derived key before being stored. The decrypted key exists only in memory during your browser session.
 
