@@ -1,6 +1,6 @@
 import { Rule, type RuleResult, type TweetContext } from './Rule';
 
-const NUMERIC_SUFFIX = /\d{4,}$/;
+const NUMERIC_SUFFIX = /\d{5,}$/;
 
 export class UsernamePatternRule extends Rule {
   readonly name = 'username-pattern';

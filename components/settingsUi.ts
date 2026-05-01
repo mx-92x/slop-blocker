@@ -208,6 +208,7 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   const byokModelEl = $<HTMLInputElement>('byok-model');
   const byokKeySectionEl = $<HTMLElement>('byok-key-section');
   const byokWarningEl = $<HTMLElement>('byok-warning');
+  const byokSourceNoticeEl = $<HTMLElement>('byok-source-notice');
   const keywordsEl = $<HTMLTextAreaElement>('keywords');
   const allowlistEl = $<HTMLTextAreaElement>('allowlist');
   const blocklistAutoAddEl = $<HTMLInputElement>('blocklist-auto-add');
@@ -281,6 +282,7 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
       provider === 'openai-compat';
     byokKeySectionEl.hidden = !supportsKey;
     byokWarningEl.hidden = !needsKey;
+    byokSourceNoticeEl.hidden = !supportsKey;
   }
   applyProviderUi(settings.byokProvider);
 
@@ -571,7 +573,7 @@ function bindBackup(root: ParentNode): void {
     const parsed = parseImport(text);
     if (!parsed) {
       window.alert(
-        'Import failed: file is not a valid Twitter Slop Filter export.',
+        'Import failed: file is not a valid Slop Blocker export.',
       );
       return;
     }

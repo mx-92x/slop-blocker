@@ -4,13 +4,14 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   manifestVersion: 3,
   manifest: {
-    name: 'Twitter Slop Filter',
+    name: 'Slop Blocker',
     permissions: ['storage', 'sidePanel'],
     host_permissions: [
       'http://localhost/*',
       'http://127.0.0.1/*',
       'https://api.openai.com/*',
       'https://api.anthropic.com/*',
+      'https://api.deepseek.com/*',
     ],
     commands: {
       'toggle-filter': {
@@ -18,7 +19,7 @@ export default defineConfig({
           default: 'Ctrl+Shift+X',
           mac: 'Command+Shift+X',
         },
-        description: 'Toggle Twitter Slop Filter on/off',
+        description: 'Toggle Slop Blocker on/off',
       },
     },
   },

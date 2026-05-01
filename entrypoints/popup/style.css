@@ -709,6 +709,23 @@ details > h3 {
   }
 }
 
+.byok-notice {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(99, 102, 241, 0.10);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: #4338ca;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@media (prefers-color-scheme: dark) {
+  .byok-notice {
+    color: #a5b4fc;
+  }
+}
+
 .llm-tuning {
   margin-top: 10px;
 }

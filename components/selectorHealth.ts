@@ -40,7 +40,7 @@ export function showHealthBanner(brokenSelectors: string[]): void {
 
   const message = document.createElement('span');
   message.textContent =
-    `Twitter Slop Filter: X may have changed its markup. ` +
+    `Slop Blocker: X may have changed its markup. ` +
     `Failed selector(s): ${brokenSelectors.join(', ')}. ` +
     `Filtering may not work until selectors.json is updated.`;
   message.style.flex = '1';

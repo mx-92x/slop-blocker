@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Twitter Slop Filter</title>
+    <title>Slop Blocker</title>
   </head>
   <body>
     <div id="app">
       <header>
-        <h1>Twitter Slop Filter</h1>
+        <h1>Slop Blocker</h1>
         <button type="button" id="open-side-panel" class="side-panel-button">
           Open side panel (live feed) →
         </button>
@@ -22,47 +22,6 @@
           <p class="hint">
             Toggle with <kbd>Ctrl/Cmd+Shift+X</kbd> on any X tab.
           </p>
-          <label class="checkbox-row" style="margin-top: 10px;">
-            <input type="checkbox" id="llm-dry-run" />
-            <span>LLM dry-run (logs only)</span>
-          </label>
-          <p class="hint">
-            For testing — sends each reply to the LLM and logs the result. No effect on hiding.
-          </p>
-
-          <section class="llm-tuning">
-            <label for="llm-ambiguous-min">
-              LLM trigger floor:
-              <span class="value-pill" id="llm-ambiguous-min-value">0.30</span>
-            </label>
-            <input
-              type="range"
-              id="llm-ambiguous-min"
-              min="0"
-              max="1"
-              step="0.05"
-            />
-            <p class="hint">
-              Heuristic must reach this score before the LLM is asked.
-            </p>
-          </section>
-          <section class="llm-tuning">
-            <label for="llm-hide-threshold">
-              LLM hide threshold:
-              <span class="value-pill" id="llm-hide-threshold-value">0.60</span>
-            </label>
-            <input
-              type="range"
-              id="llm-hide-threshold"
-              min="0"
-              max="1"
-              step="0.05"
-            />
-            <p class="hint">
-              LLM judgment needed for it to actually hide a reply.
-            </p>
-          </section>
-
           <details class="byok-details">
             <summary>Bring your own LLM ▸</summary>
             <p class="hint">
@@ -80,6 +39,9 @@
             </section>
             <p class="byok-warning" id="byok-warning" hidden>
               ⚠ API key is encrypted with your passphrase. If you forget it, the key is unrecoverable — you'll need to re-enter it.
+            </p>
+            <p class="byok-notice" id="byok-source-notice" hidden>
+              This extension is open source. Review the source code before trusting it with any API key. Where possible, use a provider's free tier to avoid unexpected charges.
             </p>
             <section id="byok-key-section" hidden>
               <label>API key</label>
@@ -152,6 +114,45 @@
                 autocomplete="off"
               />
             </section>
+            <section class="llm-tuning">
+              <label for="llm-ambiguous-min">
+                LLM trigger floor:
+                <span class="value-pill" id="llm-ambiguous-min-value">0.40</span>
+              </label>
+              <input
+                type="range"
+                id="llm-ambiguous-min"
+                min="0"
+                max="1"
+                step="0.05"
+              />
+              <p class="hint">
+                Heuristic must reach this score before the LLM is asked.
+              </p>
+            </section>
+            <section class="llm-tuning">
+              <label for="llm-hide-threshold">
+                LLM hide threshold:
+                <span class="value-pill" id="llm-hide-threshold-value">0.66</span>
+              </label>
+              <input
+                type="range"
+                id="llm-hide-threshold"
+                min="0"
+                max="1"
+                step="0.05"
+              />
+              <p class="hint">
+                LLM judgment needed for it to actually hide a reply.
+              </p>
+            </section>
+            <label class="checkbox-row" style="margin-top: 10px;">
+              <input type="checkbox" id="llm-dry-run" />
+              <span>Dry-run (log only, don't hide)</span>
+            </label>
+            <p class="hint">
+              Calls the LLM and logs the score but never hides anything.
+            </p>
           </details>
         </section>
         <details class="lists-details">
@@ -220,7 +221,7 @@
         <section>
           <label for="threshold">
             Hide threshold:
-            <span id="threshold-value">0.50</span>
+            <span id="threshold-value">0.60</span>
           </label>
           <input
             type="range"
@@ -228,7 +229,7 @@
             min="0"
             max="1"
             step="0.05"
-            value="0.5"
+            value="0.6"
           />
           <p class="hint">
             Tweets with combined rule score ≥ this value are hidden.
@@ -267,7 +268,7 @@
             <label class="checkbox-row rule-toggle-row">
               <input type="checkbox" id="username-pattern-enabled" />
               <span>Username pattern</span>
-              <span class="value-pill" id="username-pattern-score-value">0.30</span>
+              <span class="value-pill" id="username-pattern-score-value">0.10</span>
             </label>
             <input
               type="range"
@@ -276,13 +277,13 @@
               max="1"
               step="0.05"
             />
-            <p class="hint">Handles ending in 4+ digits.</p>
+            <p class="hint">Handles ending in 5+ digits.</p>
           </section>
           <section>
             <label class="checkbox-row rule-toggle-row">
               <input type="checkbox" id="default-avatar-enabled" />
               <span>Default avatar</span>
-              <span class="value-pill" id="default-avatar-score-value">0.30</span>
+              <span class="value-pill" id="default-avatar-score-value">0.10</span>
             </label>
             <input
               type="range"
@@ -297,7 +298,7 @@
             <label class="checkbox-row rule-toggle-row">
               <input type="checkbox" id="link-spam-enabled" />
               <span>Link spam</span>
-              <span class="value-pill" id="link-spam-score-value">0.40</span>
+              <span class="value-pill" id="link-spam-score-value">0.20</span>
             </label>
             <input
               type="range"
@@ -313,7 +314,7 @@
             <label class="checkbox-row rule-toggle-row">
               <input type="checkbox" id="engagement-farm-enabled" />
               <span>Engagement farm</span>
-              <span class="value-pill" id="engagement-farm-score-value">0.20</span>
+              <span class="value-pill" id="engagement-farm-score-value">0.30</span>
             </label>
             <p class="subhint">Active on conversation pages only.</p>
             <input
@@ -342,7 +343,7 @@
           <section>
             <label for="engagement-farm-min-length">
               Min reply length:
-              <span id="engagement-farm-min-length-value">30 chars</span>
+              <span id="engagement-farm-min-length-value">40 chars</span>
             </label>
             <input
               type="range"

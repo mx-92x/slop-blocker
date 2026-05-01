@@ -66,13 +66,14 @@ function broadcastHidden(
 export default defineContentScript({
   matches: ['*://*.x.com/*', '*://*.twitter.com/*'],
   async main() {
-    console.log('[Twitter Slop Filter] content script loaded');
+    console.log('[Slop Blocker] content script loaded');
 
     let settings: Settings = await loadSettings();
     let allowlist = buildAllowlist(settings.allowlist);
     let blocklist = buildAllowlist(settings.blockedUsers);
     let healthChecked = false;
     let opCaptured = false;
+    let opText = '';
     let firstReplyHandled = false;
     let firstReplyElement: HTMLElement | null = null;
     let lastStatusPath: string | null = null;
@@ -146,7 +147,7 @@ export default defineContentScript({
         const broken = findBrokenInnerSelectors(tweet, selectors);
         if (broken.length > 0) {
           console.warn(
-            `[Twitter Slop Filter] selector health check failed: ${broken.join(', ')}`,
+            `[Slop Blocker] selector health check failed: ${broken.join(', ')}`,
           );
           showHealthBanner(broken);
         }
@@ -161,12 +162,14 @@ export default defineContentScript({
       if (path !== lastStatusPath) {
         lastStatusPath = path;
         opCaptured = false;
+        opText = '';
         firstReplyHandled = false;
         firstReplyElement = null;
         engagementFarmRule.setOp('');
       }
 
       if (!opCaptured && path !== null && text) {
+        opText = text;
         engagementFarmRule.setOp(text);
         opCaptured = true;
         return;
@@ -205,7 +208,7 @@ export default defineContentScript({
         };
         hideTweet(tweet, info);
         broadcastHidden(handle, text, info);
-        console.log(`[Twitter Slop Filter] hidden @${handle}: blocklist`);
+        console.log(`[Slop Blocker] hidden @${handle}: blocklist`);
         return;
       }
 
@@ -222,13 +225,16 @@ export default defineContentScript({
         hideTweet(tweet, info);
         broadcastHidden(handle, text, info);
         console.log(
-          `[Twitter Slop Filter] hidden @${handle}: quote-tweet reply`,
+          `[Slop Blocker] hidden @${handle}: quote-tweet reply`,
         );
         return;
       }
 
+      const avatarContainer = tweet.querySelector(selectors.userAvatar);
       const avatarSrc =
-        tweet.querySelector(selectors.userAvatar)?.getAttribute('src') ?? '';
+        avatarContainer?.querySelector('img')?.getAttribute('src') ??
+        (avatarContainer as HTMLElement | null)?.style.backgroundImage ??
+        '';
 
       const result = scorer.score({
         element: tweet,
@@ -254,7 +260,7 @@ export default defineContentScript({
         hideTweet(tweet, info);
         broadcastHidden(handle, text, info);
         console.log(
-          `[Twitter Slop Filter] hidden @${handle} (${score}): ${reasonText}`,
+          `[Slop Blocker] hidden @${handle} (${score}): ${reasonText}`,
         );
         if (
           settings.autoAddToBlockedList &&
@@ -266,10 +272,11 @@ export default defineContentScript({
         }
       } else {
         console.log(
-          `[Twitter Slop Filter] flagged @${handle} (${score}): ${reasonText}`,
+          `[Slop Blocker] flagged @${handle} (${score}): ${reasonText}`,
         );
 
         if (
+          !settings.llmDryRun &&
           settings.byokProvider !== 'off' &&
           result.total >= settings.llmAmbiguousMin &&
           text
@@ -277,7 +284,7 @@ export default defineContentScript({
           const heuristicTotal = result.total;
           const heuristicHits = result.hits;
           const hideThreshold = settings.llmHideThreshold;
-          void judgeText(text).then((llmScore) => {
+          void judgeText(text, opText || undefined).then((llmScore) => {
             if (llmScore === null || llmScore < hideThreshold) return;
             if (tweet.dataset.tsfHidden === 'true') return;
 
@@ -296,7 +303,7 @@ export default defineContentScript({
             hideTweet(tweet, info);
             broadcastHidden(handle, text, info);
             console.log(
-              `[Twitter Slop Filter] hidden @${handle} (LLM): heuristic ${heuristicTotal.toFixed(2)} + LLM ${llmScore.toFixed(2)}`,
+              `[Slop Blocker] hidden @${handle} (LLM): heuristic ${heuristicTotal.toFixed(2)} + LLM ${llmScore.toFixed(2)}`,
             );
             if (
               settings.autoAddToBlockedList &&
@@ -311,14 +318,14 @@ export default defineContentScript({
       }
 
       if (settings.llmDryRun && settings.byokProvider !== 'off' && text) {
-        void judgeText(text).then((llmScore) => {
+        void judgeText(text, opText || undefined).then((llmScore) => {
           if (llmScore === null) {
             console.log(
-              `[Twitter Slop Filter] LLM dry-run @${handle}: no judgment`,
+              `[Slop Blocker] LLM dry-run @${handle}: no judgment`,
             );
           } else {
             console.log(
-              `[Twitter Slop Filter] LLM dry-run @${handle}: heuristic ${score} | LLM ${llmScore.toFixed(2)}`,
+              `[Slop Blocker] LLM dry-run @${handle}: heuristic ${score} | LLM ${llmScore.toFixed(2)}`,
             );
           }
         });

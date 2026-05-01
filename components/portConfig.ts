@@ -8,14 +8,14 @@ export type ExportScope =
   | 'blocklist';
 
 export interface ExportFile {
-  kind: 'twitter-slop-filter-export';
+  kind: 'slop-blocker-export';
   version: 1;
   scope: ExportScope;
   exportedAt: string;
   data: Partial<Settings>;
 }
 
-const KIND = 'twitter-slop-filter-export';
+const KIND = 'slop-blocker-export';
 
 export const SCOPE_LABEL: Record<ExportScope, string> = {
   everything: 'Everything',
@@ -72,7 +72,7 @@ export function downloadExport(file: ExportFile): void {
   const url = URL.createObjectURL(blob);
 
   const date = file.exportedAt.slice(0, 10);
-  const filename = `twitter-slop-filter-${file.scope}-${date}.json`;
+  const filename = `slop-blocker-${file.scope}-${date}.json`;
 
   const a = document.createElement('a');
   a.href = url;
