@@ -15,11 +15,6 @@ import {
   type ExportScope,
 } from '@/components/portConfig';
 import {
-  loadCachedLlmAvailability,
-  watchLlmAvailability,
-  type LlmAvailability,
-} from '@/components/llm';
-import {
   clearVault,
   getVaultState,
   lock as lockVault,
@@ -203,7 +198,6 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
     root.querySelector<T>(`#${id}`)!;
 
   const filterEnabledEl = $<HTMLInputElement>('filter-enabled');
-  const llmEnabledEl = $<HTMLInputElement>('llm-enabled');
   const llmDryRunEl = $<HTMLInputElement>('llm-dry-run');
   const llmAmbiguousMinEl = $<HTMLInputElement>('llm-ambiguous-min');
   const llmAmbiguousMinValueEl = $('llm-ambiguous-min-value');
@@ -258,7 +252,6 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   }
 
   bindCheckbox(filterEnabledEl, settings.enabled, 'enabled');
-  bindCheckbox(llmEnabledEl, settings.llmEnabled, 'llmEnabled');
   bindCheckbox(llmDryRunEl, settings.llmDryRun, 'llmDryRun');
 
   bindSlider(
@@ -423,17 +416,7 @@ export async function bindSettingsControls(root: ParentNode): Promise<void> {
   });
 
   bindBackup(root);
-  void bindLlmStatus(root);
 }
-
-const LLM_STATUS_TEXT: Record<LlmAvailability, string> = {
-  unknown: 'open an X tab to check',
-  unsupported: 'not supported in this browser',
-  unavailable: 'unavailable on this device',
-  downloadable: 'model needs download',
-  downloading: 'model downloading…',
-  available: 'ready',
-};
 
 async function bindKeyVault(root: ParentNode): Promise<void> {
   const $ = <T extends HTMLElement>(id: string): T =>
@@ -545,27 +528,6 @@ async function bindKeyVault(root: ParentNode): Promise<void> {
   watchVault(() => {
     void render();
   });
-}
-
-async function bindLlmStatus(root: ParentNode): Promise<void> {
-  const pill = root.querySelector<HTMLElement>('#llm-status-pill');
-  if (!pill) return;
-
-  const localOnly = root.querySelectorAll<HTMLElement>('[data-local-llm]');
-
-  function render(status: LlmAvailability): void {
-    if (!pill) return;
-    pill.dataset.status = status;
-    pill.textContent = LLM_STATUS_TEXT[status];
-
-    const showLocal = status !== 'unsupported';
-    for (const el of localOnly) {
-      el.hidden = !showLocal;
-    }
-  }
-
-  render(await loadCachedLlmAvailability());
-  watchLlmAvailability(render);
 }
 
 function describeCurrentForScope(

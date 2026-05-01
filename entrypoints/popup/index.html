@@ -22,19 +22,6 @@
           <p class="hint">
             Toggle with <kbd>Ctrl/Cmd+Shift+X</kbd> on any X tab.
           </p>
-          <div class="llm-status-row">
-            <span class="llm-status-label">On-device AI:</span>
-            <span class="llm-status-pill" id="llm-status-pill" data-status="unknown">checking…</span>
-          </div>
-          <div class="local-llm-only" data-local-llm>
-            <label class="checkbox-row" style="margin-top: 10px;">
-              <input type="checkbox" id="llm-enabled" />
-              <span>LLM second opinion (on-device)</span>
-            </label>
-            <p class="hint">
-              For replies the heuristic flags but doesn't hide, ask the on-device LLM. Hides if the LLM judges them likely AI/spam.
-            </p>
-          </div>
           <label class="checkbox-row" style="margin-top: 10px;">
             <input type="checkbox" id="llm-dry-run" />
             <span>LLM dry-run (logs only)</span>
@@ -79,7 +66,7 @@
           <details class="byok-details">
             <summary>Bring your own LLM ▸</summary>
             <p class="hint">
-              Used when on-device AI is unavailable. Local LLM (Chrome) takes priority if both are configured.
+              Route borderline replies through your own LLM for a second opinion.
             </p>
             <section>
               <label for="byok-provider">Provider</label>

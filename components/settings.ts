@@ -15,7 +15,6 @@ export interface Settings {
   threshold: number;
   hideFirstReply: boolean;
   hideQuoteTweetReplies: boolean;
-  llmEnabled: boolean;
   llmDryRun: boolean;
   byokProvider: ByokProvider;
   byokEndpoint: string;
@@ -45,7 +44,6 @@ export const DEFAULT_SETTINGS: Settings = {
   threshold: 0.5,
   hideFirstReply: false,
   hideQuoteTweetReplies: false,
-  llmEnabled: false,
   llmDryRun: false,
   byokProvider: 'off',
   byokEndpoint: 'http://localhost:11434/v1',
@@ -75,7 +73,6 @@ const KEYS = [
   'threshold',
   'hideFirstReply',
   'hideQuoteTweetReplies',
-  'llmEnabled',
   'llmDryRun',
   'byokProvider',
   'byokEndpoint',
@@ -149,7 +146,6 @@ export async function loadSettings(): Promise<Settings> {
     threshold: num(stored, 'threshold'),
     hideFirstReply: bool(stored, 'hideFirstReply'),
     hideQuoteTweetReplies: bool(stored, 'hideQuoteTweetReplies'),
-    llmEnabled: bool(stored, 'llmEnabled'),
     llmDryRun: bool(stored, 'llmDryRun'),
     byokProvider: BYOK_PROVIDERS.includes(stored.byokProvider as ByokProvider)
       ? (stored.byokProvider as ByokProvider)

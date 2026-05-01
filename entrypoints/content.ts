@@ -20,22 +20,7 @@ import {
 } from '@/components/settings';
 import type { HideInfo } from '@/components/hideInfo';
 import { showToast } from '@/components/toast';
-import {
-  checkLlmAvailability,
-  judgeText,
-  persistLlmAvailability,
-  type LlmAvailability,
-  type LlmMode,
-} from '@/components/llm';
-
-function selectLlmMode(
-  s: Settings,
-  availability: LlmAvailability,
-): LlmMode | null {
-  if (s.llmEnabled && availability === 'available') return 'local';
-  if (s.byokProvider !== 'off') return 'byok';
-  return null;
-}
+import { judgeText } from '@/components/llm';
 
 function normalizeHandle(handle: string): string {
   return handle.toLowerCase().replace(/^@/, '');
@@ -82,13 +67,6 @@ export default defineContentScript({
   matches: ['*://*.x.com/*', '*://*.twitter.com/*'],
   async main() {
     console.log('[Twitter Slop Filter] content script loaded');
-
-    let llmAvailability: LlmAvailability = 'unknown';
-    void checkLlmAvailability().then((status) => {
-      llmAvailability = status;
-      console.log(`[Twitter Slop Filter] LLM availability: ${status}`);
-      void persistLlmAvailability(status);
-    });
 
     let settings: Settings = await loadSettings();
     let allowlist = buildAllowlist(settings.allowlist);
@@ -291,16 +269,15 @@ export default defineContentScript({
           `[Twitter Slop Filter] flagged @${handle} (${score}): ${reasonText}`,
         );
 
-        const llmMode = selectLlmMode(settings, llmAvailability);
         if (
-          llmMode !== null &&
+          settings.byokProvider !== 'off' &&
           result.total >= settings.llmAmbiguousMin &&
           text
         ) {
           const heuristicTotal = result.total;
           const heuristicHits = result.hits;
           const hideThreshold = settings.llmHideThreshold;
-          void judgeText(text, llmMode).then((llmScore) => {
+          void judgeText(text).then((llmScore) => {
             if (llmScore === null || llmScore < hideThreshold) return;
             if (tweet.dataset.tsfHidden === 'true') return;
 
@@ -333,21 +310,18 @@ export default defineContentScript({
         }
       }
 
-      if (settings.llmDryRun && text) {
-        const dryRunMode = selectLlmMode(settings, llmAvailability);
-        if (dryRunMode !== null) {
-          void judgeText(text, dryRunMode).then((llmScore) => {
-            if (llmScore === null) {
-              console.log(
-                `[Twitter Slop Filter] LLM dry-run @${handle} (${dryRunMode}): no judgment`,
-              );
-            } else {
-              console.log(
-                `[Twitter Slop Filter] LLM dry-run @${handle} (${dryRunMode}): heuristic ${score} | LLM ${llmScore.toFixed(2)}`,
-              );
-            }
-          });
-        }
+      if (settings.llmDryRun && settings.byokProvider !== 'off' && text) {
+        void judgeText(text).then((llmScore) => {
+          if (llmScore === null) {
+            console.log(
+              `[Twitter Slop Filter] LLM dry-run @${handle}: no judgment`,
+            );
+          } else {
+            console.log(
+              `[Twitter Slop Filter] LLM dry-run @${handle}: heuristic ${score} | LLM ${llmScore.toFixed(2)}`,
+            );
+          }
+        });
       }
     });
   },
