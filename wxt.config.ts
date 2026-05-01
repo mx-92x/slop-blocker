@@ -3,7 +3,7 @@ import { defineConfig } from 'wxt';
 // See https://wxt.dev/api/config.html
 export default defineConfig({
   manifestVersion: 3,
-  manifest: {
+  manifest: ({ browser }) => ({
     name: 'Slop Blocker',
     permissions: ['storage', 'sidePanel'],
     host_permissions: [
@@ -26,5 +26,17 @@ export default defineConfig({
         description: 'Toggle Slop Blocker on/off',
       },
     },
-  },
+    ...(browser === 'firefox' && {
+      browser_specific_settings: {
+        gecko: {
+          id: 'slop-blocker@mx-92x',
+          strict_min_version: '109.0',
+        },
+      },
+      data_collection_permissions: {
+        required: [],
+        optional: [],
+      },
+    }),
+  }),
 });
